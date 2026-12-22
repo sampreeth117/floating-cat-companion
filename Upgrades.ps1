@@ -124,6 +124,7 @@ $script:settingsPath=Join-Path $PSScriptRoot $(if($CompanionId -le 1){'Companion
 $script:friendship=0
 $script:scale=0.7
 $script:exclusions=@()
+$script:excludedForeground=$false
 $script:nextSave=0.0
 $script:savedPosition=$null
 $script:customFrames=@()
@@ -135,7 +136,7 @@ function Read-CompanionSettings {
         foreach($key in @('muted','quiet','roam','follow','gravity','ledge','phase3Aware','phase3PowerAlerts')){
             if($s.$key -is [bool]){Set-Variable -Name $key -Scope Script -Value $s.$key}
         }
-        if($s.frames.Count -ge 2){$script:customFrames=Convert-AnimationFrames ((@(foreach($frame in $s.frames){$frame -join ','})) -join "`n")}
+        if($s.frames.Count -ge 2){$script:customFrames=Convert-AnimationFrames ((@(foreach($frame in $s.frames){(@(foreach($n in $frame){([double]$n).ToString([Globalization.CultureInfo]::InvariantCulture)}) -join ',')})) -join "`n")}
         $script:exclusions=@($s.exclusions | Where-Object {$_ -match '^[a-zA-Z0-9_. -]{1,64}$'} | Select-Object -First 50)
         if($s.basket -in @('None','Wicker','Cloud','Rose')){Select-Basket $s.basket}
         if($null -ne $s.scale){Set-CompanionScale ([double]$s.scale)}
@@ -214,9 +215,13 @@ $sub=New-Object System.Windows.Forms.ToolStripMenuItem 'Seasonal outfits'
 }
 
 function Test-AppExclusion {
-    if($script:exclusions.Count -eq 0){return $false}
+    if($script:exclusions.Count -eq 0){$script:excludedForeground=$false;return $false}
     $name=[CatNative]::ForegroundProcessName([CatNative]::GetForegroundWindow())
-    return ($name -and $name -in $script:exclusions)
+    if(-not $name){return $script:excludedForeground}
+    $cls=[CatNative]::ClassName([CatNative]::GetForegroundWindow())
+    if($cls -in @('Shell_TrayWnd','Shell_SecondaryTrayWnd','#32768','NotifyIconOverflowWindow')){return $script:excludedForeground}
+    $script:excludedForeground=($name -in $script:exclusions)
+    return $script:excludedForeground
 }
 function Edit-AppExclusions {
     Add-Type -AssemblyName Microsoft.VisualBasic
@@ -293,7 +298,7 @@ function Start-CustomAnimation {
 function Edit-CustomAnimation {
     Add-Type -AssemblyName Microsoft.VisualBasic
     $default="0,0,0,0,0,0,0;0.5,15,5,-20,20,-20,10;1,0,0,0,0,0,0"
-    if($script:customFrames.Count -ge 2){$default=(@(foreach($frame in $script:customFrames){($frame -join ',')}) -join ';')}
+    if($script:customFrames.Count -ge 2){$default=(@(foreach($frame in $script:customFrames){(@(foreach($n in $frame){([double]$n).ToString([Globalization.CultureInfo]::InvariantCulture)}) -join ',')}) -join ';')}
     $value=[Microsoft.VisualBasic.Interaction]::InputBox('Keyframes separated by semicolons. Each: time,head,body,tail,left leg,right leg,ears. Times 0-10s, angles -40 to 40.','Create animation',$default)
     if(-not $value){return}
     try{$script:customFrames=Convert-AnimationFrames ($value -replace ';',"`n");Save-CompanionSettings;Start-CustomAnimation}catch{[void][Windows.MessageBox]::Show($_.Exception.Message,'Animation editor')}

@@ -1,4 +1,38 @@
-FLOATING CAT - PHASE 5
+COMPLETE EDITION - QUICK START
+- Extract the entire private package into a permanent folder.
+- Close the previous cat first. Preserve CharacterProfiles.json and CompanionSettings*.json.
+- Double-click Build-Exe.cmd once to compile and launch FloatingCat.exe using
+  Windows' built-in .NET Framework compiler. This GUI executable hosts the existing
+  PowerShell/WPF engine in-process, without a separate PowerShell console.
+- Thereafter open FloatingCat.exe directly. Start-Cat.cmd remains a fallback.
+- Enable Start with Windows again after moving folders or building the EXE.
+- Source checkout on GitHub does not contain the downloaded recordings;
+  the private ZIP contains the six original owner-provided WAV files.
+
+NEW FEATURES (tray menu)
+- Idle gaze follows the cursor, no happiness or sound from hover.
+- Short taskbar walks, climb active window edge (non-maximized), edge peeking,
+  grooming, sitting, curled lying and dream twitches. Ragdoll springs substep.
+- Play: butterfly, bouncing ball, cursor-directed laser, toy mouse, or treat.
+  These are small local animated props in her own overlay, not independent
+  physical desktop windows. Automatic butterfly hunting is silent.
+- Virtual treats increase persistent friendship. Clicks also earn points.
+- Choose a sleeping basket or seasonal outfit. Character studio remains intact.
+- Size slider: 40-150%; default 70%. Ctrl+Alt+H toggles primary cat visibility.
+- Hide in selected applications: comma-separated process names, no .exe required;
+  enter NONE to clear. Fullscreen/exclusions pause all activity and sound.
+- Custom animation editor: enter numeric time and joint-angle keyframes, separated
+  by semicolons; saved animation plays in the existing rig. No executable user code.
+- Add another cat: up to three additional independent instances with separate
+  profiles/settings; each can be closed from its own tray icon. Only primary
+  cat registers hotkey and controls Windows startup.
+- Settings save every 15 seconds and at normal exit. A smaller update rate during
+  sleep and hiding reduces timer work. Settings stay in the extracted folder.
+- Verify-Phase5.cmd validates PowerShell and actual WPF layout on Windows.
+- No Windows execution test was available when this package was created:
+  use TEST-CHECKLIST.txt before relying on fullscreen/game compatibility.
+
+FLOATING CAT - DESKTOP PET COMPLETE EDITION (PHASE 6)
 Windows 10/11 | Portable | Fully offline
 
 START
@@ -22,7 +56,7 @@ START WITH WINDOWS (OPTIONAL)
   existence is what the app checks, not Windows policy or Task Manager state.
 
 SIZE
-- Desktop appearance is scaled uniformly to 70% of the original design.
+- Default size is 70% of the original design; the tray size slider adjusts 40-150%.
   The logical rig, accessories and editor preview are unchanged; the actual
   window and physics footprint are smaller.
 
@@ -50,7 +84,7 @@ PLAY
   toward the pointer horizontally for 10 seconds, leaving a safety gap.
   A playful chirp plays at the start. This is a deliberate game and does
   not count as a happy pet reaction.
-- Wander while awake (tray option, OFF by default): occasional short walk
+- Wander while awake (tray option, ON by default): occasional short walk
   on the current display while awake. It never delays the 45-second nap.
 - She can land above the taskbar or on a foreground non-maximized window.
   Gravity, window-edge landing, and active-monitor following can be toggled.
@@ -155,14 +189,13 @@ SOUND AND QUIET CONTROLS
   and contextual animations, while retaining ordinary click animations and physics.
 - Show / summon, Hide cat, Exit are available in the tray.
   The icon may be in the Windows notification overflow (^).
-- Appearance profiles persist locally; other options and reminders are
-  session-only. Restarting restores the default behavioral settings.
+- Appearance, position, sound, size, friendship, basket and behavior toggles persist locally; reminders remain session-only.
 
 SOUNDS
 Only the six user-selected sounds from Sounds.zip are bundled:
 - Soft meow: startup or summon.
 - Happy meow: first click.
-- Purring: repeated clicks while happy and periodically during sleep.
+- Purring: repeated clicks while happy and once at sleep onset subject to the 15-minute cooldown.
 - Surprised meow: pickup and stronger landing.
 - Annoyed: vigorous back-and-forth shaking.
 - Playful chirp: start the intentional chase game.

@@ -65,7 +65,7 @@ public static class CatNative {
  AllowsTransparency="True" Background="Transparent" Opacity="0" WindowStartupLocation="Manual"
  ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False" Topmost="True">
  <Viewbox Stretch="Uniform" StretchDirection="Both" HorizontalAlignment="Center" VerticalAlignment="Center">
- <Canvas Width="220" Height="232" ClipToBounds="False">
+ <Canvas Width="220" Height="232" ClipToBounds="True">
   
   <Canvas x:Name="BasketScene" Visibility="Collapsed" IsHitTestVisible="False" Canvas.Left="32" Canvas.Top="119">
     <Ellipse x:Name="BasketBase" Width="156" Height="82" Fill="#C8A47C" Stroke="#806449" StrokeThickness="3"/>
@@ -73,7 +73,7 @@ public static class CatNative {
     <Path Data="M 4,46 Q 76,85 152,46 L 145,72 Q 76,102 11,72 Z" Fill="#C8A47C" Stroke="#806449" StrokeThickness="2.5"/>
   </Canvas>
   <Canvas x:Name="Cat" Width="174" Height="184" Canvas.Left="23" Canvas.Top="24" Cursor="Hand">
-   <Canvas.RenderTransform><TransformGroup><ScaleTransform x:Name="Squash" CenterX="88" CenterY="180"/><TranslateTransform x:Name="Bob" Y="0"/></TransformGroup></Canvas.RenderTransform>
+   <Canvas.RenderTransform><TransformGroup><ScaleTransform x:Name="Squash" CenterX="88" CenterY="180"/><RotateTransform x:Name="RestTilt" CenterX="87" CenterY="92"/><TranslateTransform x:Name="PeekShift"/><TranslateTransform x:Name="Bob" Y="0"/></TransformGroup></Canvas.RenderTransform>
    <Canvas x:Name="Torso" Width="174" Height="184">
     <Canvas.RenderTransform><RotateTransform x:Name="BodyAngle" CenterX="88" CenterY="112"/></Canvas.RenderTransform>
    <!-- Tail, separate joint so its tip can move. -->
@@ -230,7 +230,7 @@ public static class CatNative {
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $script:window = [Windows.Markup.XamlReader]::Load($reader)
 $reader.Close()
-foreach ($name in @('Cat','Bob','Squash','BodyAngle','HeadAngle','EarL','EarR','LeftLeg','RightLeg','TailAngle','EyeScale','EyeLook','AngryBrows','Frown','Surprise','Eyes','HappyEyes','SleepEyes','Smile','Grin','Tongue','Yawn','BlushL','BlushR','Heart','Heart2','SleepText','ContextBubble','ContextText','TypingScene','TypingCursor','TypePawL','TypePawR','ReadingScene','BookPage','PageTurn','WaveScene','WaveAngle')) {
+foreach ($name in @('Cat','Bob','RestTilt','PeekShift','Squash','BodyAngle','HeadAngle','EarL','EarR','LeftLeg','RightLeg','TailAngle','EyeScale','EyeLook','AngryBrows','Frown','Surprise','Eyes','HappyEyes','SleepEyes','Smile','Grin','Tongue','Yawn','BlushL','BlushR','Heart','Heart2','SleepText','ContextBubble','ContextText','TypingScene','TypingCursor','TypePawL','TypePawR','ReadingScene','BookPage','PageTurn','WaveScene','WaveAngle')) {
     $node = $script:window.FindName($name)
     if ($null -eq $node) { throw "Missing character element: $name" }
     Set-Variable -Name $name -Value $node -Scope Script
@@ -648,13 +648,13 @@ $script:timer.Add_Tick({
     if ($script:hwnd -eq [IntPtr]::Zero) { return }
     # Fullscreen detection never uses the frozen behavior clock.
     $wall=$script:wallClock.Elapsed.TotalSeconds
-    if($script:initialized -and $wall -ge $script:nextSave){$script:nextSave=$wall+15;Save-CompanionSettings}
     if ($wall -ge $script:nextFullscreenCheck) { Update-Fullscreen $wall }
     # While fullscreen: only the detection timer runs, not physics or Phase 3.
     if ($script:fullscreenSuppressed) { return }
+    if($script:initialized -and $wall -ge $script:nextSave){$script:nextSave=$wall+15;Save-CompanionSettings}
     if($script:manualHidden){$script:timer.Interval=[TimeSpan]::FromMilliseconds(150)}elseif($script:wasSleeping -and -not $script:drag){$script:timer.Interval=[TimeSpan]::FromMilliseconds(50)}else{$script:timer.Interval=[TimeSpan]::FromMilliseconds(25)}
     $t=$script:clock.Elapsed.TotalSeconds
-    $dt=Limit ($t-$script:lastTime) 0.008 0.040
+    $dt=Limit ($t-$script:lastTime) 0.008 0.075
     $script:lastTime=$t
     Update-Phase3 $t
     if ($script:manualHidden -or -not $script:window.IsVisible) { return }
@@ -853,8 +853,9 @@ $script:timer.Add_Tick({
     $groom=($idle -ge 30 -and $idle -lt 35 -and -not $happy -and -not $script:drag -and -not $startled -and -not $script:quiet -and -not $contextMode)
     $script:GroomPaw.Visibility=if($groom){'Visible'}else{'Collapsed'}
     if($groom){$script:GroomAngle.Angle=-30+25*[Math]::Sin($t*8);$script:Tongue.Opacity=[Math]::Max(0,[Math]::Sin($t*8));$script:HeadAngle.Angle=8+6*[Math]::Sin($t*8)}
+    $script:RestTilt.Angle=0
     if(-not $happy -and -not $script:drag -and -not $startled -and -not $walking -and -not $contextMode -and -not $groom){
-        if($sleep){$script:Squash.ScaleY*=0.77;$script:Squash.ScaleX*=1.12;$script:BodyAngle.Angle=12;$script:HeadAngle.Angle=16;$script:LeftLeg.Angle=-24;$script:RightLeg.Angle=26}
+        if($sleep){$script:Squash.ScaleY*=0.77;$script:Squash.ScaleX*=0.82;$script:RestTilt.Angle=63;$script:Bob.Y=28;$script:BodyAngle.Angle=12;$script:HeadAngle.Angle=16;$script:LeftLeg.Angle=-24;$script:RightLeg.Angle=26}
         elseif($idle -gt 7 -and -not $stretch -and -not $yawning){$script:Squash.ScaleY*=0.89;$script:LeftLeg.Angle=-16;$script:RightLeg.Angle=16}
     }
     if($sleep -and ($idle % 17) -lt 1.6){
@@ -862,8 +863,8 @@ $script:timer.Add_Tick({
         $script:LeftLeg.Angle+=5*$dream;$script:RightLeg.Angle-=3*$dream;$script:TailAngle.Angle+=8*[Math]::Sin($t*10)
     }
     if($idle -gt 35 -and $idle -lt 39 -and -not $happy -and -not $script:drag -and -not $script:quiet -and -not $contextMode -and ($script:posX -lt $area.Left+16 -or $script:posX+$script:width -gt $area.Right-16)){
-        $script:Cat.Opacity=0.78;$script:Squash.ScaleY*=0.67;$script:HeadAngle.Angle=if($script:posX -lt $area.Left+16){12}else{-12}
-    }else{$script:Cat.Opacity=1}
+        $script:Cat.Opacity=1;$script:PeekShift.X=if($script:posX -lt $area.Left+16){-62}else{62};$script:Squash.ScaleY*=0.9;$script:HeadAngle.Angle=if($script:posX -lt $area.Left+16){12}else{-12}
+    }else{$script:Cat.Opacity=1;$script:PeekShift.X=0}
     $script:BasketScene.Visibility=if($sleep -and $script:basket -ne 'None'){'Visible'}else{'Collapsed'}
     if($script:toyMode -and -not $happy -and -not $sleep -and -not $script:drag){
         $script:EyeLook.X=Limit (([Windows.Controls.Canvas]::GetLeft($script:ToyScene)-110)/15) -5 5

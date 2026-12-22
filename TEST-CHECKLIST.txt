@@ -1,3 +1,21 @@
+COMPLETE EDITION ADDITIONAL WINDOWS ACCEPTANCE CHECKS
+[ ] Build-Exe.cmd compiles, starts without console, tray icon appears.
+[ ] Verify-Phase5.cmd succeeds with private audio.
+[ ] 70% default; sizes 40%, 100%, 150% remain reachable.
+[ ] Hover only gaze; click happy; no extra voice/AI.
+[ ] Groom and sit; sleep after idle; curled pose and dream twitch.
+[ ] Purr once at nap start, no repeats within 15 minutes.
+[ ] Taskbar walking; climb non-maximized window; edge peek; drag bounce.
+[ ] Each toy, treat and basket; friendship persists across restart.
+[ ] Profile, position, volume, quiet, size and basket survive restart.
+[ ] Ctrl+Alt+H hides and restores; exclusions hide and resume.
+[ ] Seasonal profiles; custom animation validation and playback.
+[ ] Launch companions 2-4; separate profiles, no duplicate per ID.
+[ ] Fullscreen browser video and borderless game: all cats hidden and quiet,
+    animation paused; exit fullscreen restores unless manually hidden.
+[ ] Enable startup, restart Windows, verify one primary instance.
+[ ] Disable startup; exit each instance; remove folder if desired.
+
 WINDOWS ACCEPTANCE CHECKS (run on your PC)
 [ ] Launch with a regular browser window, cat appears.
 [ ] Maximize the browser with taskbar visible, cat remains.

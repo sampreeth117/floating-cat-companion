@@ -1,0 +1,32 @@
+name: Windows companion build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse scripts and load WPF markup
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File Verify-Phase5.ps1 -PublicSource
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Compile GUI host
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File Build-Exe.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Collect portable source and executable
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Path dist | Out-Null
+          Copy-Item *.ps1,*.cmd,*.cs,*.svg,*.txt,*.md,FloatingCat.exe -Destination dist
+          Copy-Item Sounds -Recurse -Destination dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FloatingCat-Windows-public-source
+          path: dist

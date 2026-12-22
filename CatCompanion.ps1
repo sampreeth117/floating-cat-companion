@@ -195,6 +195,11 @@ public static class CatNative {
    <TextBlock x:Name="Heart2" Canvas.Left="12" Canvas.Top="13" Foreground="#F7A0AE" FontSize="15" FontWeight="Bold" Text="&#x2665;" Opacity="0" IsHitTestVisible="False"/>
    <TextBlock x:Name="Heart" Canvas.Left="145" Canvas.Top="2" Foreground="#F7A0AE" FontSize="20" FontWeight="Bold" Text="&#x2665;" Opacity="0" IsHitTestVisible="False"/>
   </Canvas>
+  <Canvas x:Name="GroomPaw" Visibility="Collapsed" IsHitTestVisible="False" Canvas.Left="110" Canvas.Top="115">
+    <Canvas.RenderTransform><RotateTransform x:Name="GroomAngle" CenterX="9" CenterY="38"/></Canvas.RenderTransform>
+    <Path Data="M 4,40 Q 0,20 12,5 Q 21,-2 25,8 Q 28,16 19,25 L 15,40 Z" Fill="#79D5DC" Stroke="#38545C" StrokeThickness="2.5"/>
+    <Ellipse Canvas.Left="12" Canvas.Top="6" Width="9" Height="8" Fill="#F4A7AF"/>
+  </Canvas>
   <!-- Context bubble uses the existing space above her head. No new overlay window. -->
   <Border x:Name="ContextBubble" Canvas.Left="4" Canvas.Top="0" Width="212" Height="31"
       CornerRadius="10" Background="#F2E9FAFA" BorderBrush="#7C96A0" BorderThickness="1"
@@ -798,6 +803,9 @@ $script:timer.Add_Tick({
         $script:EyeLook.X=Limit (($p.X-$script:posX-$script:width*.5)/110) -5 5
         $script:EyeLook.Y=Limit (($p.Y-$script:posY-$script:height*.4)/100) -4 4
     }
+    $groom=($idle -ge 30 -and $idle -lt 35 -and -not $happy -and -not $script:drag -and -not $startled -and -not $script:quiet -and -not $contextMode)
+    $script:GroomPaw.Visibility=if($groom){'Visible'}else{'Collapsed'}
+    if($groom){$script:GroomAngle.Angle=-30+25*[Math]::Sin($t*8);$script:Tongue.Opacity=[Math]::Max(0,[Math]::Sin($t*8));$script:HeadAngle.Angle=8+6*[Math]::Sin($t*8)}
     $blink=$t-$script:nextBlink
     if($blink -ge 0 -and $blink -lt 0.23){$script:EyeScale.ScaleY=[Math]::Max(0.07,[Math]::Abs([Math]::Cos($blink/0.23*[Math]::PI)))}
     else{$script:EyeScale.ScaleY=1;if($blink -ge 0.23){$script:nextBlink=$t+(Get-Random -Minimum 3 -Maximum 8)}}

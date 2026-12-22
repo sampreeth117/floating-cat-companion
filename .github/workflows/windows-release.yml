@@ -1,0 +1,122 @@
+name: Publish portable Windows release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - VERSION
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: floating-cat-windows-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Read and validate release version
+        shell: powershell
+        run: |
+          $version = (Get-Content -LiteralPath VERSION -Raw).Trim()
+          if ($version -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
+            throw 'VERSION must be a stable semantic version, e.g. 1.0.0.'
+          }
+          ("RELEASE_VERSION=" + $version) | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Validate scripts and initialize app
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File Verify-Phase5.ps1 -PublicSource
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File CatCompanion.ps1 -SmokeTest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Compile GUI executable
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File Build-Exe.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Package portable app and verify archive
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = Join-Path $env:RUNNER_TEMP 'floating-cat-release'
+          $app = Join-Path $stage 'Floating-Cat'
+          $dist = Join-Path $env:GITHUB_WORKSPACE 'release-dist'
+          New-Item -ItemType Directory -Path $app,$dist,(Join-Path $app 'Sounds') | Out-Null
+          $files = @(
+            'FloatingCat.exe','CatCompanion.ps1','Phase3.ps1','Phase5.ps1','Upgrades.ps1',
+            'Startup.ps1','Configure-Startup.ps1','Enable-Startup.cmd','Disable-Startup.cmd',
+            'Start-Cat.cmd','Build-Exe.ps1','Build-Exe.cmd','FloatingCatHost.cs',
+            'Verify-Phase5.ps1','Verify-Phase5.cmd','Character.svg','README.txt',
+            'TEST-CHECKLIST.txt','AUDIO-NOTICE.md','VERSION','RELEASE-NOTES.md'
+          )
+          foreach ($file in $files) {
+            Copy-Item -LiteralPath $file -Destination $app
+          }
+          Copy-Item -LiteralPath 'Sounds/CREDITS.txt' -Destination (Join-Path $app 'Sounds')
+          @'
+          FLOATING CAT - PORTABLE PUBLIC RELEASE
+
+          1. Exit any older Floating Cat instances using the tray.
+          2. Extract this entire ZIP to a permanent directory.
+          3. Double-click FloatingCat.exe. Keep all scripts beside the EXE.
+          4. Preserve CharacterProfiles*.json and CompanionSettings*.json when upgrading.
+          5. Re-enable Start with Windows if the new folder path differs.
+
+          The six private WAV recordings are not included in the public release.
+          The companion works silently; see Sounds/CREDITS.txt for filenames.
+          For source, documentation, demo video and releases:
+          https://github.com/sampreeth117/floating-cat-companion
+
+          Run Verify-Phase5.ps1 -PublicSource using Windows PowerShell for checks.
+          See TEST-CHECKLIST.txt for hands-on testing.
+          '@ | Set-Content -LiteralPath (Join-Path $app 'START-HERE.txt') -Encoding UTF8
+          $archive = Join-Path $dist "Floating-Cat-v$env:RELEASE_VERSION-Windows-portable.zip"
+          Compress-Archive -Path $app -DestinationPath $archive -CompressionLevel Optimal
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead($archive)
+          try {
+            $entries = @($zip.Entries | ForEach-Object { $_.FullName -replace '\\','/' })
+            foreach ($file in ($files + 'START-HERE.txt' + 'Sounds/CREDITS.txt')) {
+              if ("Floating-Cat/$file" -notin $entries) { throw "Missing archive entry: $file" }
+            }
+            if ($entries -match '\.(wav|mp3|ogg|flac|m4a)$|CharacterProfiles.*\.json$|CompanionSettings.*\.json$') {
+              throw 'Private audio or settings detected in release archive.'
+            }
+          } finally { $zip.Dispose() }
+          $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $([IO.Path]::GetFileName($archive))" | Set-Content -LiteralPath "$archive.sha256" -Encoding ASCII
+          Write-Host "Verified portable release archive: $archive"
+
+      - name: Publish GitHub Release and assets
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v$env:RELEASE_VERSION"
+          $archive = "release-dist/Floating-Cat-$tag-Windows-portable.zip"
+          $ErrorActionPreference = 'Continue'
+          gh release view $tag --repo $env:GITHUB_REPOSITORY --json tagName 2>$null | Out-Null
+          $exists = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = 'Stop'
+          if ($exists) {
+            Write-Host "Release $tag already exists; refusing to overwrite published assets."
+            exit 0
+          }
+          gh release create $tag $archive "$archive.sha256" --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Floating Cat $tag - Portable Windows" --notes-file RELEASE-NOTES.md --latest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh release view $tag --repo $env:GITHUB_REPOSITORY --json url,tagName,assets,isDraft
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

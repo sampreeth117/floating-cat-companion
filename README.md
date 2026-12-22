@@ -2,6 +2,14 @@
 
 An original turquoise desktop companion for Windows 10/11. Offline, transparent WPF overlay, no AI, server, or microphone.
 
+## Download
+
+[**Latest portable Windows release**](https://github.com/sampreeth117/floating-cat-companion/releases/latest)
+
+Download the Windows ZIP, extract the complete folder, and double-click `FloatingCat.exe`. The public release is silent because the original recordings' redistribution rights are unconfirmed. The executable and scripts remain portable together.
+
+Release builds are automated from [VERSION](VERSION). To publish a new stable version, update VERSION and [RELEASE-NOTES.md](RELEASE-NOTES.md), then push to main. Published versions are not overwritten.
+
 ## Demo
 
 [![Floating Cat action preview — animated illustration](docs/floating-cat-preview.gif)](https://github.com/sampreeth117/floating-cat-companion/raw/refs/heads/main/docs/floating-cat-demo.mp4)

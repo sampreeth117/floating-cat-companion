@@ -596,6 +596,7 @@ foreach($percent in @(15,35,65,100)) {
 Add-ClimbMenu $menu
 Add-ButterflyMenu $menu
 Add-BallMenu $menu
+Add-LaserMenu $menu
 Add-Phase3Menu $menu
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 $exitItem=$menu.Items.Add('Exit'); $exitItem.Add_Click({ $script:window.Close() })

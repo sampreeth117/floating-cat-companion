@@ -29,3 +29,49 @@ function Update-Climb($t,$dt,$area){
 function Add-ClimbMenu($menu) {
 $i=$menu.Items.Add('Climb active window edge');$i.Add_Click({Start-Climb})
 }
+
+$script:ToyScene=$script:window.FindName('ToyScene')
+$script:ToyBall=$script:window.FindName('ToyBall')
+$script:ToyButterfly=$script:window.FindName('ToyButterfly')
+$script:ToyLaser=$script:window.FindName('ToyLaser')
+$script:ToyTreat=$script:window.FindName('ToyTreat')
+$script:ToyMouse=$script:window.FindName('ToyMouse')
+
+$script:toyMode=''
+$script:toyUntil=0.0
+$script:toyStart=0.0
+$script:nextHunt=18.0
+function Start-Toy([string]$mode,[bool]$automatic=$false) {
+    if($script:quiet -or (Test-Fullscreen) -or $script:fullscreenSuppressed -or -not $script:window.IsVisible){return}
+    $t=$script:clock.Elapsed.TotalSeconds
+    $script:toyMode=$mode;$script:toyStart=$t;$script:toyUntil=$t+8
+    if(-not $automatic){$script:lastInteraction=$t; Play-CatSound 'chirp'}
+    $script:chaseUntil=0;$script:roamUntil=0;Clear-Phase3Visual
+}
+function Update-Toy($t,$dt,$area,$p){
+    if($script:toyMode -eq '' -and $t -ge $script:nextHunt -and $t-$script:lastInteraction -lt 35 -and $t-$script:lastInteraction -gt 15 -and -not $script:drag){
+        $script:nextHunt=$t+45;Start-Toy 'Butterfly' $true
+    }
+    $active=$script:toyMode -ne '' -and $t -lt $script:toyUntil -and -not $script:drag -and -not $script:quiet -and $t-$script:lastInteraction -lt 45
+    $script:ToyScene.Visibility=if($active){'Visible'}else{'Collapsed'}
+    if(-not $active){$script:toyMode='';return}
+    $elapsed=$t-$script:toyStart
+    foreach($n in @('Ball','Butterfly','Laser','Treat','Mouse')){
+        $script:window.FindName("Toy$n").Visibility=if($n -eq $script:toyMode){'Visible'}else{'Collapsed'}
+    }
+    $direction=if($script:posX+$script:width -gt $area.Right-80){-1}else{1}
+    $x=if($direction -eq 1){164}else{12}
+    $y=145.0
+    switch($script:toyMode){
+        'Butterfly'{$x+=14*[Math]::Sin($elapsed*3);$y=78+24*[Math]::Sin($elapsed*5)}
+    }
+    [Windows.Controls.Canvas]::SetLeft($script:ToyScene,$x)
+    [Windows.Controls.Canvas]::SetTop($script:ToyScene,$y)
+    $script:posX=Limit ($script:posX+$direction*38*$dt) $area.Left ($area.Right-$script:width)
+}
+
+
+
+function Add-ButterflyMenu($menu) {
+$i=$menu.Items.Add('Play: hunt butterfly');$i.Add_Click({Start-Toy 'Butterfly'})
+}

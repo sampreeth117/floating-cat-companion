@@ -200,6 +200,13 @@ public static class CatNative {
     <Path Data="M 4,40 Q 0,20 12,5 Q 21,-2 25,8 Q 28,16 19,25 L 15,40 Z" Fill="#79D5DC" Stroke="#38545C" StrokeThickness="2.5"/>
     <Ellipse Canvas.Left="12" Canvas.Top="6" Width="9" Height="8" Fill="#F4A7AF"/>
   </Canvas>
+  <Canvas x:Name="ToyScene" Width="40" Height="40" Canvas.Left="165" Canvas.Top="145" Visibility="Collapsed" IsHitTestVisible="False">
+    <Ellipse x:Name="ToyBall" Width="25" Height="25" Fill="#F4A7AF" Stroke="#38545C" StrokeThickness="2" Canvas.Left="6" Canvas.Top="8"/>
+    <Path x:Name="ToyButterfly" Data="M 19,19 C -8,-8 1,32 19,19 C 36,-8 44,32 19,19 Z" Fill="#E9B777" Stroke="#38545C" StrokeThickness="2"/>
+    <Ellipse x:Name="ToyLaser" Width="9" Height="9" Fill="#FF5363" Canvas.Left="15" Canvas.Top="18"/>
+    <Path x:Name="ToyTreat" Data="M 6,12 Q 19,0 32,12 L 27,30 H 11 Z" Fill="#C78C58" Stroke="#38545C" StrokeThickness="2"/>
+    <Path x:Name="ToyMouse" Data="M 3,24 Q 4,8 19,9 Q 31,9 33,23 Q 25,33 3,24 M 32,23 Q 43,17 37,7" Fill="#B7A7BC" Stroke="#38545C" StrokeThickness="2"/>
+  </Canvas>
   <!-- Context bubble uses the existing space above her head. No new overlay window. -->
   <Border x:Name="ContextBubble" Canvas.Left="4" Canvas.Top="0" Width="212" Height="31"
       CornerRadius="10" Background="#F2E9FAFA" BorderBrush="#7C96A0" BorderThickness="1"
@@ -587,6 +594,7 @@ foreach($percent in @(15,35,65,100)) {
 }
 [void]$menu.Items.Add($volMenu)
 Add-ClimbMenu $menu
+Add-ButterflyMenu $menu
 Add-Phase3Menu $menu
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 $exitItem=$menu.Items.Add('Exit'); $exitItem.Add_Click({ $script:window.Close() })
@@ -716,6 +724,7 @@ $script:timer.Add_Tick({
         $script:posX=Limit $script:posX $area.Left ([Math]::Max($area.Left,$area.Right-$script:width))
         $script:posY=Limit $script:posY $area.Top ([Math]::Max($area.Top,$area.Bottom-$script:foot))
     }
+    Update-Toy $t $dt $area $p
     Send-Position
     # Happiness is triggered only by a completed left click, never by hover.
     $happy=$t -lt $script:happyUntil

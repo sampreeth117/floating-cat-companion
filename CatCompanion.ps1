@@ -1,4 +1,4 @@
-# Phase 3.1 - animated application reactions and fullscreen pause.
+# Phase 4 - optional local AI, push-to-talk, reminders; fullscreen pause.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms, System.Drawing
 $mutex = New-Object System.Threading.Mutex($false, 'Local\SamFloatingCatPhase1')
@@ -220,7 +220,8 @@ $script:shakeSign = 0
 $script:annoyedUntil = 0.0
 $script:mood = 'Calm'
 $script:nextSound = 0.0
-$script:nextSleepPurr = 0.0
+$script:lastSleepPurrWall = -900.0
+$script:wasSleeping = $false
 $script:activeSound = $null
 $script:activeEffect = ''
 $script:lastSentX = -999999; $script:lastSentY = -999999
@@ -266,6 +267,7 @@ function Stop-CatSound {
 function Play-CatSound([string]$effect,[bool]$priority=$false) {
     if ($script:fullscreenSuppressed -or $script:manualHidden -or $script:muted -or $script:quiet -or $script:volume -le 0 -or -not $script:window.IsVisible -or -not $script:sounds.ContainsKey($effect)) { return }
     if (Test-Fullscreen) { return }
+    if((Get-Command Test-Phase4AudioBusy -ErrorAction SilentlyContinue) -and (Test-Phase4AudioBusy)){return}
     $now = $script:clock.Elapsed.TotalSeconds
     if (-not $priority -and $now -lt $script:nextSound) { return }
     try {
@@ -396,6 +398,7 @@ function Update-Fullscreen([double]$now) {
             Stop-CatSound
             Clear-Phase3Message
             Clear-Phase3Visual
+            Suspend-Phase4
             $script:phase3Candidate=''; $script:phase3Category=''; $script:phase3PendingCategory=''
             if($script:phase3Aware){$script:phase3ContextItem.Text='Activity: paused (fullscreen)'}
             $script:window.Opacity=0
@@ -441,6 +444,7 @@ function Hide-Cat {
     Stop-CatSound
     Clear-Phase3Message
     Clear-Phase3Visual
+    Suspend-Phase4
     $script:window.Opacity=0
     $script:window.Hide()
 }
@@ -454,6 +458,7 @@ function Refresh-Ledge {
 }
 $script:ledgeRect = $null
 . (Join-Path $PSScriptRoot 'Phase3.ps1')
+. (Join-Path $PSScriptRoot 'Phase4.ps1')
 $script:window.Add_SourceInitialized({
     $script:hwnd = (New-Object System.Windows.Interop.WindowInteropHelper $script:window).Handle
     [CatNative]::NoActivate($script:hwnd)
@@ -490,10 +495,11 @@ $script:Cat.Add_MouseLeftButtonUp({
 })
 $script:tray = New-Object System.Windows.Forms.NotifyIcon
 $script:tray.Icon = [System.Drawing.SystemIcons]::Information
-$script:tray.Text = 'Floating Cat - Phase 3.1'
+$script:tray.Text = 'Floating Cat - Phase 4'
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $showItem = $menu.Items.Add('Show / summon cat'); $showItem.Add_Click({ Show-Cat })
 $hideItem = $menu.Items.Add('Hide cat'); $hideItem.Add_Click({ Hide-Cat })
+$chatItem=$menu.Items.Add('Talk to cat...'); $chatItem.Add_Click({ Open-Phase4Chat })
 $followItem = $menu.Items.Add('Follow active monitor')
 $followItem.CheckOnClick=$true; $followItem.Checked=$true
 $followItem.Add_CheckedChanged({ param($sender,$e) $script:follow=$sender.Checked; if($script:follow -and $script:window.IsVisible){Move-CatToScreen (Get-ActiveScreen)} })
@@ -513,12 +519,12 @@ $quietItem=$menu.Items.Add('Quiet / work mode')
 $quietItem.CheckOnClick=$true
 $quietItem.Add_CheckedChanged({
     param($sender,$e) $script:quiet=$sender.Checked
-    if ($script:quiet) { $script:chaseUntil=0; $script:roamUntil=0; if(-not $script:drag){$script:vx=0}; Stop-CatSound; Clear-Phase3Message; Clear-Phase3Visual }
+    if ($script:quiet) { $script:chaseUntil=0; $script:roamUntil=0; if(-not $script:drag){$script:vx=0}; Stop-CatSound; Clear-Phase3Message; Clear-Phase3Visual; Stop-Phase4Voice }
     $script:chaseItem.Enabled=-not $script:quiet
 })
 $muteItem=$menu.Items.Add('Mute sounds')
 $muteItem.CheckOnClick=$true
-$muteItem.Add_CheckedChanged({ param($sender,$e) $script:muted=$sender.Checked; if($script:muted){Stop-CatSound} })
+$muteItem.Add_CheckedChanged({ param($sender,$e) $script:muted=$sender.Checked; if($script:muted){Stop-CatSound; Stop-Phase4Speech} })
 $volMenu=[System.Windows.Forms.ToolStripMenuItem]::new('Sound volume')
 $script:volumeItems=@()
 foreach($percent in @(15,35,65,100)) {
@@ -540,9 +546,10 @@ $exitItem=$menu.Items.Add('Exit'); $exitItem.Add_Click({ $script:window.Close() 
 $script:tray.ContextMenuStrip=$menu
 $script:tray.Add_DoubleClick({ Show-Cat }); $script:tray.Visible=$true
 $context=New-Object System.Windows.Controls.ContextMenu
-foreach ($item in @('Play: chase cursor','Summon to active screen','Hide (restore from tray)','Exit')) {
+foreach ($item in @('Talk to cat...','Play: chase cursor','Summon to active screen','Hide (restore from tray)','Exit')) {
     $m=New-Object System.Windows.Controls.MenuItem; $m.Header=$item
     switch($item) {
+      'Talk to cat...' { $m.Add_Click({ Open-Phase4Chat }) }
       'Play: chase cursor' { $m.Add_Click({ Start-Chase }) }
       'Summon to active screen' { $m.Add_Click({ Move-CatToScreen (Get-ActiveScreen) }) }
       'Hide (restore from tray)' { $m.Add_Click({ Hide-Cat }) }
@@ -564,6 +571,7 @@ $script:timer.Add_Tick({
     $dt=Limit ($t-$script:lastTime) 0.008 0.040
     $script:lastTime=$t
     Update-Phase3 $t
+    Update-Phase4
     if ($script:manualHidden -or -not $script:window.IsVisible) { return }
     $p=[System.Windows.Forms.Cursor]::Position
     # Monitor follow responds to changes in the foreground monitor, not manual drag position.
@@ -673,17 +681,17 @@ $script:timer.Add_Tick({
     $air=($script:gravity -and -not $onGround -and [Math]::Abs($script:vy) -gt 80)
     $annoyed=($t -lt $script:annoyedUntil -and -not $happy)
     $startled=($script:drag -and $script:dragMoved -or $air)
-    # Use the same supplied purr during naps: one clip each 22 seconds.
-    # Petting still sustains purring; waking, mute, quiet and hide stop it.
-    if($sleep) {
-        if($t -ge $script:nextSleepPurr -and -not $script:muted -and -not $script:quiet -and $script:volume -gt 0 -and $script:activeEffect -ne 'purr') {
-            $script:nextSleepPurr=$t+22
+    # One sleep-onset purr at most every 15 real-time minutes, across naps.
+    # Never restart a purr in the middle of a nap. Petting purr is independent.
+    if($sleep -and -not $script:wasSleeping) {
+        if($wall-$script:lastSleepPurrWall -ge 900 -and -not $script:muted -and -not $script:quiet -and $script:volume -gt 0 -and $script:activeEffect -ne 'purr'){
+            $script:lastSleepPurrWall=$wall
             Play-CatSound 'purr' $true
         }
-    } else {
-        $script:nextSleepPurr=0.0
-        if(-not $happy -and $script:activeEffect -eq 'purr'){Stop-CatSound}
+    } elseif(-not $sleep -and -not $happy -and $script:activeEffect -eq 'purr') {
+        Stop-CatSound
     }
+    $script:wasSleeping=$sleep
     $moodNow=if($annoyed){'Annoyed'}elseif($startled){'Startled'}elseif($happy){'Happy'}elseif($sleep){'Sleeping'}elseif($yawning){'Sleepy'}elseif($chasing -or $wandering){'Playful'}else{'Calm'}
     if($moodNow -ne $script:mood){$script:mood=$moodNow;$script:moodItem.Text='Mood: '+$moodNow}
     $motion=0.0
@@ -764,6 +772,7 @@ $app.ShutdownMode=[System.Windows.ShutdownMode]::OnMainWindowClose
     Write-Error $_
 } finally {
     if($script:timer){$script:timer.Stop()}
+    if(Get-Command Close-Phase4 -ErrorAction SilentlyContinue){Close-Phase4}
     foreach($player in $script:sounds.Values){try{$player.Close()}catch{}}
     if($script:tray){$script:tray.Visible=$false;$script:tray.Dispose()}
     $mutex.ReleaseMutex();$mutex.Dispose()

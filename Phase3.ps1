@@ -26,7 +26,7 @@ $script:phase3BreakMinutes = 0
 $script:phase3VisualMap = @{
     'Coding'='Typing'; 'AI'='Typing'; 'Browser'='Typing'; 'Terminal'='Typing'
     'Office'='Reading'; 'Files'='Reading'
-    'Communication'='Listening'; 'Media'='Listening'
+    'Communication'='Listening'; 'Media'='Wave'
     'Creative'='Wave'; 'Desktop'='Wave'; 'Gaming'='Wave'
 }
 function Set-Phase3Scene([string]$mode,[double]$t) {

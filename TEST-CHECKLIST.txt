@@ -24,7 +24,9 @@ WINDOWS ACCEPTANCE CHECKS (run on your PC)
 [ ] Drag and stronger landing: supplied surprised meow; shake: supplied annoyed clip.
 [ ] Intentional chase: supplied playful chirp once; passive wander is silent.
 [ ] At 45 seconds idle: nap with closed eyes, Zz, and supplied purring.
-[ ] During sleep: purr repeats every 22 seconds; waking stops nap purring.
+[ ] During sleep: purr plays once at sleep onset, not mid-nap; waking stops nap purring.
+[ ] Wake and sleep again within 15 minutes: no sleep purr. After 15 minutes
+    and a new sleep onset: one purr. Petting purr still works independently.
 [ ] Mute, Quiet / work mode, manual Hide and fullscreen stop ongoing audio.
 [ ] Volume controls adjust playback.
 [ ] After exit from fullscreen, click-only happiness and ragdoll still work.
@@ -36,7 +38,7 @@ PHASE 3 CHECKS
 [ ] Open Brave, VS Code/Antigravity, and Notepad/Office; after about 2 seconds
     verify category. Allow 7 seconds between reactions.
 [ ] Coding/AI/browser: miniature laptop and alternating paws, no text.
-[ ] Office/files: book and page-turn. Communication/media: attentive look.
+[ ] Office/files: book and page-turn. Communication: attentive look. Media: paw wave.
 [ ] Creative/desktop/windowed game: small paw wave.
 [ ] Change categories after 7 seconds, or use React to current app now.
     Reactions must not create hearts, meows or reset the 45-second idle clock.
@@ -61,5 +63,28 @@ PHASE 3 CHECKS
 [ ] Exit and restart: timers and settings reset, Phase 2 sounds unchanged.
 
 Optional syntax and categorization smoke tests on Windows: double-click
-Verify-Phase3.cmd. This checks source parsing, actual WPF XAML loading, six sound assets and
+Verify-Phase4.cmd. This checks source parsing, actual WPF XAML loading, six sound assets and
 category classification; it does not display the cat or test live desktop behavior.
+
+
+PHASE 4 CHECKS
+[ ] Right-click cat or tray > Talk to cat...: chat window opens.
+[ ] Without local AI enabled, type "time", "battery", "mood", "help".
+[ ] Type "remind me in 1 minute to test": confirm timer in tray and reminder.
+[ ] Type "cancel timer", "break 25", "break off"; check tray status.
+[ ] "quiet on/off", "mute on/off" must update the corresponding tray controls.
+[ ] General question without AI enabled: clearly explains model not enabled.
+[ ] If Ollama is installed and a local model is available, enable local AI,
+    enter exact installed name, send a question and check the text response.
+    Test with Ollama not running and confirm failure is handled gracefully.
+[ ] Speak: microphone only activates after click. Review transcription,
+    then Send. If no compatible speech engine, typing still works.
+[ ] Enable Speak replies and test Windows voice, mute, quiet and Stop.
+[ ] Enter fullscreen while chat/listening/AI request active: chat closes
+    from view, speech/mic/client AI request stops, cat remains hidden.
+    Leave fullscreen: no chat automatically reopens. Reopen manually.
+[ ] Clear chat removes transcript/context; exit resets all session settings.
+[ ] No new cat audio files are present.
+
+Run Verify-Phase4.cmd for actual PowerShell syntax and WPF loading smoke
+checks on Windows before launching.

@@ -1,9 +1,9 @@
-FLOATING CAT - PHASE 3.1
-Windows 10/11 | Portable | Fully offline
+FLOATING CAT - PHASE 4
+Windows 10/11 | Portable | Local commands offline; optional local AI
 
 START
 1. Exit any earlier Floating Cat version using its notification-area icon.
-2. Extract the entire ZIP into a new folder. Keep the Sounds folder and Phase3.ps1 beside CatCompanion.ps1.
+2. Extract the entire ZIP into a new folder. Keep the Sounds folder, Phase3.ps1 and Phase4.ps1 beside CatCompanion.ps1.
 3. Double-click Start-Cat.cmd. Its PowerShell console stays minimized.
 
 INTERACTIONS
@@ -18,8 +18,10 @@ INTERACTIONS
 - 12 seconds of no interaction with her: stretch.
 - 23 seconds: yawn.
 - 45 seconds: sleep, with closed eyes and Zz animation. The supplied purr
-  plays at sleep onset and repeats every 22 seconds until she wakes.
-  Muting, hiding and fullscreen still silence her.
+  plays once at sleep onset, only if at least 15 real-time minutes have
+  elapsed since the last sleep purr. It never repeats within the same nap,
+  even if she sleeps for hours. Petting purring is unchanged. Muting, hiding
+  and fullscreen still silence her.
 - Her moods are shown in the system tray menu: Calm, Happy, Playful,
   Startled, Annoyed, Sleepy, or Sleeping.
 
@@ -38,8 +40,8 @@ PHASE 3.1: VISUAL CONTEXT AWARENESS
   VS Code, Cursor), ChatGPT/AI desktop apps, terminals and browsers trigger
   a little laptop with moving paws, blinking cursor and a downward gaze.
   Office and file apps trigger a reading/page-turn pose. Communication
-  and media apps trigger an attentive head and eye movement. Desktop,
-  creative and windowed gaming categories trigger a small paw-wave.
+  apps trigger an attentive head and eye movement. Media, desktop, creative
+  and windowed gaming categories trigger a small paw-wave.
 - Reactions occur on stable category changes (about two seconds) for five
   seconds. A seven-second spacing prevents overly frequent reactions.
   While already awake, an occasional repeat can occur after 25 seconds.
@@ -75,6 +77,42 @@ PHASE 3: REMINDERS
 - No notification-center pop-ups, network connections or calendar access.
   Mute sounds affects sound only, while Quiet / work mode suppresses
   automatic context messages, reminders and power messages as well.
+
+PHASE 4: TALK TO CAT
+- Right-click her or the tray icon and choose Talk to cat... to open the
+  separate chat window. It is deliberately opened by you, not automatically.
+- Local commands work with no model, server, account or internet:
+  "help", "time", "battery", "mood", "remind me in 5 minutes to stretch",
+  "timer 10 Drink water", "cancel timer", "break 25", "break off",
+  "quiet on", "quiet off", "mute on", "mute off".
+  A new one-time reminder replaces the existing one. Break choices: 1, 25,
+  50 minutes or off. Only these recognized user commands can change settings.
+- General conversation is optional. Install and run Ollama separately, and
+  have a compatible local model already installed. Use "ollama list" in a
+  terminal to see the exact local model name. In the chat, enable local AI
+  and enter that name. The app sends typed chat and up to six previous AI
+  exchanges to http://127.0.0.1:11434/v1/chat/completions only when enabled.
+  Use a locally hosted model, not a remote/cloud model. No API key, ChatGPT
+  account or subscription integration; app does not install/download models.
+  If the model is missing, the connection fails or times out, commands still
+  work and the user gets an error in chat. General chat without a model is
+  not an AI conversation. Model output is text only, never executed.
+- Speak is push-to-talk, using Windows System.Speech local recognition.
+  It listens for one utterance (not always-on); review the recognized
+  input and click Send. This needs a microphone, Windows permission and
+  an installed compatible offline dictation recognizer. If unavailable,
+  typing remains functional. Accuracy/language support depends on Windows.
+- Speak replies is optional and off by default: uses installed Windows
+  text-to-speech voice, not any new cat recordings. Mute/quiet/fullscreen
+  silence speech. Stop cancels speech, listening and any active AI request.
+- Chat logs and commands are in memory only, reset on app exit; Clear chat
+  removes both chat history and general AI context. Local reminder text
+  and messages are not automatically provided to the AI unless typed by you.
+  Closing the chat hides it. Fullscreen or manual Hide cancels ongoing speech,
+  listening and client-side AI request and hides the chat without reopening
+  it on return; a local server may take time to stop processing a cancelled
+  request. No cat bubble, voice or chat appears over detected fullscreen.
+  You may reopen chat manually once visible again.
 
 FULLSCREEN PROTECTION (ALWAYS ON)
 - When the foreground window covers its entire monitor, or Windows reports
@@ -123,13 +161,17 @@ Source filenames and licensing caveat are in Sounds/CREDITS.txt.
 No audio is recorded by the companion.
 
 LIMITATIONS AND PRIVACY
-No API, server, network ports, camera, microphone, clipboard, screen capture
-or key logging. Cursor coordinates, left mouse button state and foreground
+No companion-hosted API/server or ports, camera, clipboard, screen capture
+or key logging. Optional chat only connects to the local Ollama port when
+explicitly enabled; microphone access occurs only after Speak is clicked.
+Cursor coordinates, left mouse button state and foreground
 window geometry are used for desktop positioning and physics. Foreground
 process names are used only for local context classification. No window
 titles, file contents, browser data, history or screenshots are collected.
 Battery status and active reminder text remain local to the running app.
-No installation or autostart. Phase 4 AI/voice is not included. Launcher uses execution policy Bypass only
+No companion installation or autostart. Optional general AI requires an
+existing local Ollama model, and voice needs installed Windows speech support.
+Launcher uses execution policy Bypass only
 within its own PowerShell process. Windows PowerShell 5.1 and WPF are built
 into supported Windows versions; audio requires a functional Windows audio
 output. Mixed-DPI displays, live audio playback and Windows desktop behavior

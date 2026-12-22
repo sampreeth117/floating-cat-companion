@@ -810,6 +810,10 @@ $script:timer.Add_Tick({
         if($sleep){$script:Squash.ScaleY*=0.77;$script:Squash.ScaleX*=1.12;$script:BodyAngle.Angle=12;$script:HeadAngle.Angle=16;$script:LeftLeg.Angle=-24;$script:RightLeg.Angle=26}
         elseif($idle -gt 7 -and -not $stretch -and -not $yawning){$script:Squash.ScaleY*=0.89;$script:LeftLeg.Angle=-16;$script:RightLeg.Angle=16}
     }
+    if($sleep -and ($idle % 17) -lt 1.6){
+        $dream=[Math]::Sin($t*19);$script:EarL.Angle=5*$dream;$script:EarR.Angle=-3*$dream
+        $script:LeftLeg.Angle+=5*$dream;$script:RightLeg.Angle-=3*$dream;$script:TailAngle.Angle+=8*[Math]::Sin($t*10)
+    }
     $blink=$t-$script:nextBlink
     if($blink -ge 0 -and $blink -lt 0.23){$script:EyeScale.ScaleY=[Math]::Max(0.07,[Math]::Abs([Math]::Cos($blink/0.23*[Math]::PI)))}
     else{$script:EyeScale.ScaleY=1;if($blink -ge 0.23){$script:nextBlink=$t+(Get-Random -Minimum 3 -Maximum 8)}}

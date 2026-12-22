@@ -10,6 +10,8 @@ function Get-CatStartupLink {
     return (Join-Path $folder 'Sam Floating Cat.lnk')
 }
 function Get-CatStartupTarget {
+    $hostExe=Join-Path $script:catStartupRoot 'FloatingCat.exe'
+    if(Test-Path -LiteralPath $hostExe -PathType Leaf){return [pscustomobject]@{Exe=$hostExe;Arguments='';Directory=$script:catStartupRoot}}
     $exe=Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $scriptPath=Join-Path $script:catStartupRoot 'CatCompanion.ps1'
     if(-not (Test-Path -LiteralPath $exe -PathType Leaf) -or -not (Test-Path -LiteralPath $scriptPath -PathType Leaf)){

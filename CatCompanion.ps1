@@ -248,7 +248,7 @@ $script:initialized = $false
 $script:volume = 0.35
 $script:muted = $false
 $script:quiet = $false
-$script:roam = $false
+$script:roam = $true
 $script:chaseUntil = 0.0
 $script:roamUntil = 0.0
 $script:nextRoam = 16.0
@@ -559,7 +559,7 @@ $ledgeItem.Add_CheckedChanged({ param($sender,$e) $script:ledge=$sender.Checked;
 $script:moodItem=$menu.Items.Add('Mood: Calm'); $script:moodItem.Enabled=$false
 $script:chaseItem=$menu.Items.Add('Play: chase cursor for 10 seconds'); $script:chaseItem.Add_Click({ Start-Chase })
 $roamItem=$menu.Items.Add('Wander while awake')
-$roamItem.CheckOnClick=$true; $roamItem.Checked=$false
+$roamItem.CheckOnClick=$true; $roamItem.Checked=$script:roam
 $roamItem.Add_CheckedChanged({ param($sender,$e) $script:roam=$sender.Checked; if(-not $script:roam){$script:roamUntil=0;if(-not $script:drag){$script:vx=0}} })
 $quietItem=$menu.Items.Add('Quiet / work mode')
 $quietItem.CheckOnClick=$true
@@ -665,9 +665,9 @@ $script:timer.Add_Tick({
     $chasing=($t -lt $script:chaseUntil -and -not $script:quiet -and -not $script:drag)
     $idleNow=$t-$script:lastInteraction
     if ($script:roam -and -not $script:quiet -and $idleNow -lt 40 -and $idleNow -gt 4 -and $t -ge $script:nextRoam -and -not $script:drag -and -not $chasing) {
-        $script:roamUntil=$t+2.0
-        $script:nextRoam=$t+19
-        $script:roamDir=if($script:posX+$script:width*0.5 -gt ($area.Left+$area.Width*0.5)){-1}else{1}
+        $script:roamUntil=$t+3.5
+        $script:nextRoam=$t+12
+        $script:roamDir=if($script:posX -lt $area.Left+30){1}elseif($script:posX+$script:width -gt $area.Right-30){-1}else{(Get-Random -InputObject @(-1,1))}
     }
     $wandering=($script:roam -and $t -lt $script:roamUntil -and $idleNow -lt 40 -and -not $script:quiet -and -not $script:drag -and -not $chasing)
     $walking=$false

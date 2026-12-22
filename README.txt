@@ -1,36 +1,44 @@
-FLOATING CAT - PHASE 1
-Windows 10 / 11
+FLOATING CAT - PHASE 1.1
+Windows 10 / 11 | Offline | No installation
 
-1. Extract the entire ZIP to a folder on your Windows PC.
-2. Double-click Start-Cat.cmd. Its PowerShell console starts minimized; leave it running.
-3. The turquoise cat appears near the lower-right corner of your active display.
+GET STARTED
+1. Exit Phase 1 using its system tray menu (both versions share the
+   same single-instance lock).
+2. Extract this ZIP into a NEW folder, keeping the previous version
+   if you want to roll back.
+3. Double-click Start-Cat.cmd. The PowerShell window starts minimized.
+
+PLAY
+- Click: happy closed eyes, a broad smiling mouth, blush, bobbing and hearts.
+- Gently move the cursor back and forth over its forehead to pet it.
+  Moving it repeatedly builds up happiness; stationary hovering does not.
+- Hold the left button and drag. The head, body, legs and tail flex on
+  separate spring-damped joints; release to drop or toss it.
+- It falls under gravity, bounces, settles and squishes on impact.
+- The working-area bottom is the floor (typically above the taskbar).
+  It can also land on the top edge of the active non-maximized window.
+- Without interaction with the cat: stretch after 12 seconds, yawn after
+  23 seconds, sleep after 45 seconds. Click or pet to wake.
+- Blink, ear twitches, gentle breathing and tail motion run during idle.
 
 CONTROLS
-- Click the cat: it jumps, blushes, and displays a heart.
-- Hold the left mouse button and drag to reposition.
-- Right-click the cat: pet, summon, hide, or exit.
-- Use the notification-area icon (possibly inside the ^ overflow) to show,
-  hide, exit, or toggle follow-active-monitor behavior.
-- Double-click the tray icon to summon it.
+Use the tray icon (possibly behind the Windows notification overflow arrow):
+  Show / summon, Hide, Pet, Follow active monitor,
+  Gravity and ragdoll physics, Land on active window, Exit.
+  Disable gravity to leave the cat floating exactly where released.
+  Disable landing on active window to use the working-area floor only.
+Right-click the cat for quick actions.
 
-DESIGN
-A clean, simplified vector character based on the supplied turquoise cat
-pendant reference. Pointed ears, two large eyes, tiny legs and curled tail.
-No necklace, photo background, or other personal imagery is included.
-Character.svg is the standalone editable vector artwork.
-
-TECHNICAL NOTES
-Native PowerShell 5.1 + WPF. No server, API key, npm, Rust, internet or
-external dependencies are required. The launcher uses execution policy
-Bypass for its own PowerShell process only; it does not change policy
-system-wide. The source is readable in a text editor.
-This version is intended for ordinary Windows desktop applications, not
-secure desktop/UAC screens, lock screens, or exclusive full-screen games.
-Mixed-DPI and multi-monitor configurations should be tested on your PC.
-No screen content is captured. The app reads the active window's monitor,
-cursor coordinates and mouse button state to position the companion.
-No files are uploaded by the app; nothing is installed, no autostart is
-configured, and no network ports are opened.
-Windows runtime testing has not yet been performed.
-
-To uninstall: exit from the tray menu and delete the extracted folder.
+IMPLEMENTATION AND LIMITS
+This is 2D spring-joint ragdoll-style animation, not a full rigid-body
+physics engine. Landing surfaces approximate the foreground window rectangle
+and monitor working area; it does not detect all window edges or furniture.
+The app does not capture screen content, monitor typing, open network ports,
+use an API, play sounds or set itself to start automatically. Sound is planned
+for Phase 2. Sleep is based on interaction with the cat, not PC-wide inactivity.
+Windows native PowerShell 5.1 and WPF; the launcher bypasses execution policy
+only for its own PowerShell process. No system-wide policy change is made.
+The source and artwork are included. Windows runtime and mixed-DPI behavior
+still require verification on a Windows PC. Secure UAC desktop, lock screen
+and exclusive fullscreen games are not supported.
+To uninstall, exit from the tray menu and delete the extracted folder.

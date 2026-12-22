@@ -1,8 +1,9 @@
-# Phase 1 - native Windows desktop companion. No networking or installation.
+# Phase 1.1 - native Windows desktop companion. No networking or installation.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms, System.Drawing
 $mutex = New-Object System.Threading.Mutex($false, 'Local\SamFloatingCatPhase1')
-if (-not $mutex.WaitOne(0)) { $mutex.Dispose(); exit }
+try { $owned = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $owned = $true }
+if (-not $owned) { $mutex.Dispose(); exit }
 $script:tray = $null
 $script:timer = $null
 try {
@@ -16,6 +17,9 @@ public static class CatNative {
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
   [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int key);
+  [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr hwnd);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hwnd);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hwnd);
   [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr h, int n);
   [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr h, int n, int v);
   public static void NoActivate(IntPtr h) { SetWindowLong(h, -20, GetWindowLong(h, -20) | 0x08000000 | 0x80); }
@@ -25,31 +29,59 @@ public static class CatNative {
 [xml]$xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Floating Cat" Width="174" Height="196" WindowStyle="None"
+ Title="Floating Cat" Width="220" Height="232" WindowStyle="None"
  AllowsTransparency="True" Background="Transparent" WindowStartupLocation="Manual"
  ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False" Topmost="True">
  <Canvas ClipToBounds="False">
-  <Ellipse Canvas.Left="39" Canvas.Top="177" Width="99" Height="9" Fill="#30101820" IsHitTestVisible="False"/>
-  <Canvas x:Name="Cat" Width="174" Height="184" Canvas.Top="0" Cursor="Hand">
-   <Canvas.RenderTransform><TranslateTransform x:Name="Bob" Y="0"/></Canvas.RenderTransform>
+  
+  <Canvas x:Name="Cat" Width="174" Height="184" Canvas.Left="23" Canvas.Top="24" Cursor="Hand">
+   <Canvas.RenderTransform><TransformGroup><ScaleTransform x:Name="Squash" CenterX="88" CenterY="180"/><TranslateTransform x:Name="Bob" Y="0"/></TransformGroup></Canvas.RenderTransform>
+   <Canvas x:Name="Torso" Width="174" Height="184">
+    <Canvas.RenderTransform><RotateTransform x:Name="BodyAngle" CenterX="88" CenterY="112"/></Canvas.RenderTransform>
    <!-- Tail, separate joint so its tip can move. -->
    <Canvas x:Name="Tail" Canvas.Left="104" Canvas.Top="122" Width="53" Height="35">
     <Canvas.RenderTransform><RotateTransform x:Name="TailAngle" Angle="0" CenterX="4" CenterY="24"/></Canvas.RenderTransform>
     <Path Data="M 5,25 C 18,26 30,20 34,10 C 37,3 44,5 44,12 C 44,26 27,36 6,34 Z"
       Fill="#79D5DC" Stroke="#38545C" StrokeThickness="2.7" StrokeLineJoin="Round"/>
    </Canvas>
-   <!-- Body and two tiny feet. -->
-   <Path Data="M 69,109 C 66,130 64,145 72,158 L 74,174 Q 75,182 82,181 Q 89,181 89,173 L 89,163 Q 89,155 94,155 Q 99,155 99,163 L 99,174 Q 99,182 106,181 Q 113,181 113,174 L 112,152 Q 118,137 106,111 Z"
-     Stroke="#38545C" StrokeThickness="2.7" StrokeLineJoin="Round">
-    <Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#A0E7E5" Offset="0"/><GradientStop Color="#69C5D0" Offset="1"/></LinearGradientBrush></Path.Fill>
+   <!-- Two separate hinged legs and a soft body. -->
+   <Canvas Width="174" Height="184">
+     <Canvas.RenderTransform><RotateTransform x:Name="LeftLeg" CenterX="80" CenterY="151"/></Canvas.RenderTransform>
+     <Path Data="M 72,148 Q 80,144 89,151 L 89,174 Q 89,181 82,181 Q 75,181 74,174 Z" Fill="#79D5DC" Stroke="#38545C" StrokeThickness="2.7" StrokeLineJoin="Round"/>
+   </Canvas>
+   <Canvas Width="174" Height="184">
+     <Canvas.RenderTransform><RotateTransform x:Name="RightLeg" CenterX="104" CenterY="151"/></Canvas.RenderTransform>
+     <Path Data="M 96,151 Q 104,144 112,149 L 113,174 Q 113,181 106,181 Q 99,181 99,174 Z" Fill="#79D5DC" Stroke="#38545C" StrokeThickness="2.7" StrokeLineJoin="Round"/>
+   </Canvas>
+   <Path Data="M 69,109 C 65,128 64,145 72,154 Q 78,160 88,157 Q 94,151 99,157 Q 109,160 113,152 C 118,137 106,111 106,111 Z" Stroke="#38545C" StrokeThickness="2.7" StrokeLineJoin="Round">
+     <Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#A0E7E5" Offset="0"/><GradientStop Color="#69C5D0" Offset="1"/></LinearGradientBrush></Path.Fill>
    </Path>
+   </Canvas>
+   <Canvas x:Name="Head" Width="174" Height="150">
+     <Canvas.RenderTransform><RotateTransform x:Name="HeadAngle" CenterX="88" CenterY="112"/></Canvas.RenderTransform>
    <!-- Two short whiskers per cheek. -->
    <Path Data="M 31,91 L 20,87 M 32,101 L 22,106 M 143,91 L 154,87 M 142,101 L 152,106" Stroke="#38545C" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-   <!-- Large head with pointed ears, inspired by the pendant. -->
-   <Path Data="M 38,41 L 39,12 Q 39,8 44,12 L 59,27 C 77,20 99,23 115,30 L 137,15 Q 141,12 140,19 L 139,45 C 147,59 151,72 147,91 C 144,113 121,129 88,129 C 53,129 28,114 26,91 C 24,72 28,56 38,41 Z" Stroke="#38545C" StrokeThickness="2.8" StrokeLineJoin="Round">
+   <!-- Ear joints can twitch separately while the forehead overlaps their bases. -->
+   <Canvas Width="174" Height="150">
+    <Canvas.RenderTransform><RotateTransform x:Name="EarL" CenterX="49" CenterY="40"/></Canvas.RenderTransform>
+    <Path Data="M 36,46 L 39,12 Q 39,8 44,12 L 67,34 L 65,49 Z" Fill="#A2E8E7" Stroke="#38545C" StrokeThickness="2.8" StrokeLineJoin="Round"/>
+    <Path Data="M 43,21 L 43,38 L 53,30 Z" Fill="#D1F3F0" Opacity="0.65"/>
+   </Canvas>
+   <Canvas Width="174" Height="150">
+    <Canvas.RenderTransform><RotateTransform x:Name="EarR" CenterX="128" CenterY="40"/></Canvas.RenderTransform>
+    <Path Data="M 108,34 L 137,15 Q 141,12 140,19 L 139,48 L 113,48 Z" Fill="#A2E8E7" Stroke="#38545C" StrokeThickness="2.8" StrokeLineJoin="Round"/>
+    <Path Data="M 131,26 L 120,33 L 134,42 Z" Fill="#D1F3F0" Opacity="0.65"/>
+   </Canvas>
+   <!-- Large head derived from the pendant silhouette. -->
+   <Path Data="M 38,41 Q 47,29 59,27 C 77,20 99,23 115,30 Q 130,34 139,45 C 147,59 151,72 147,91 C 144,113 121,129 88,129 C 53,129 28,114 26,91 C 24,72 28,56 38,41 Z" Stroke="#38545C" StrokeThickness="2.8" StrokeLineJoin="Round">
     <Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0.85,1"><GradientStop Color="#A2E8E7" Offset="0"/><GradientStop Color="#83D7DB" Offset="0.55"/><GradientStop Color="#65C3CE" Offset="1"/></LinearGradientBrush></Path.Fill>
    </Path>
-   <Path Data="M 43,21 L 43,38 L 53,30 Z M 131,26 L 120,33 L 134,42 Z" Fill="#D1F3F0" Opacity="0.65"/>
+   <Canvas x:Name="HappyEyes" Width="174" Height="184" Opacity="0">
+    <Path Data="M 48,80 Q 63,60 79,80 M 105,80 Q 120,60 136,80" Stroke="#203037" StrokeThickness="4.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+   </Canvas>
+   <Canvas x:Name="SleepEyes" Width="174" Height="184" Opacity="0">
+    <Path Data="M 49,79 Q 63,90 78,79 M 106,79 Q 120,90 135,79" Stroke="#203037" StrokeThickness="3.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+   </Canvas>
    <Canvas x:Name="Eyes" Width="174" Height="184" RenderTransformOrigin="0.5,0.423">
     <Canvas.RenderTransform><ScaleTransform x:Name="EyeScale" ScaleX="1" ScaleY="1"/></Canvas.RenderTransform>
     <Ellipse Canvas.Left="48" Canvas.Top="55" Width="31" Height="45" Fill="#203037" Stroke="#405A62" StrokeThickness="1.7"/>
@@ -60,10 +92,16 @@ public static class CatNative {
     <Ellipse Canvas.Left="121" Canvas.Top="89" Width="4" Height="5" Fill="#8AD4D9" Opacity="0.6"/>
    </Canvas>
    <Ellipse Canvas.Left="87" Canvas.Top="94" Width="6" Height="5" Fill="#38545C"/>
-   <Path x:Name="Smile" Data="M 90,102 Q 94,108 100,102" Stroke="#38545C" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0"/>
+   <Path x:Name="Smile" Data="M 80,103 Q 85,111 90,103 Q 95,111 100,103" Stroke="#38545C" StrokeThickness="2.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+   <Path x:Name="Grin" Data="M 78,103 Q 85,111 90,103 Q 95,111 102,103 Q 99,118 90,118 Q 81,118 78,103 Z" Fill="#38545C" Stroke="#38545C" StrokeThickness="1.4" Opacity="0"/>
+   <Ellipse x:Name="Tongue" Canvas.Left="85" Canvas.Top="111" Width="10" Height="6" Fill="#F4A7AF" Opacity="0"/>
+   <Ellipse x:Name="Yawn" Canvas.Left="82" Canvas.Top="102" Width="16" Height="18" Fill="#38545C" Opacity="0"/>
    <Ellipse x:Name="BlushL" Canvas.Left="36" Canvas.Top="100" Width="17" Height="8" Fill="#F5A7AB" Opacity="0"/>
    <Ellipse x:Name="BlushR" Canvas.Left="123" Canvas.Top="100" Width="17" Height="8" Fill="#F5A7AB" Opacity="0"/>
-   <TextBlock x:Name="Heart" Canvas.Left="139" Canvas.Top="2" Foreground="#F7A0AE" FontSize="20" FontWeight="Bold" Text="&#x2665;" Opacity="0" IsHitTestVisible="False"/>
+   </Canvas>
+   <TextBlock x:Name="SleepText" Canvas.Left="142" Canvas.Top="13" Foreground="#38545C" FontSize="18" FontWeight="Bold" Text="zZ" Opacity="0" IsHitTestVisible="False"/>
+   <TextBlock x:Name="Heart2" Canvas.Left="12" Canvas.Top="13" Foreground="#F7A0AE" FontSize="15" FontWeight="Bold" Text="&#x2665;" Opacity="0" IsHitTestVisible="False"/>
+   <TextBlock x:Name="Heart" Canvas.Left="145" Canvas.Top="2" Foreground="#F7A0AE" FontSize="20" FontWeight="Bold" Text="&#x2665;" Opacity="0" IsHitTestVisible="False"/>
   </Canvas>
  </Canvas>
 </Window>
@@ -71,18 +109,44 @@ public static class CatNative {
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $script:window = [Windows.Markup.XamlReader]::Load($reader)
 $reader.Close()
-foreach ($name in @('Cat','Bob','TailAngle','EyeScale','Smile','BlushL','BlushR','Heart')) {
-    Set-Variable -Name $name -Value $script:window.FindName($name) -Scope Script
+foreach ($name in @('Cat','Bob','Squash','BodyAngle','HeadAngle','EarL','EarR','LeftLeg','RightLeg','TailAngle','EyeScale','Eyes','HappyEyes','SleepEyes','Smile','Grin','Tongue','Yawn','BlushL','BlushR','Heart','Heart2','SleepText')) {
+    $node = $script:window.FindName($name)
+    if ($null -eq $node) { throw "Missing character element: $name" }
+    Set-Variable -Name $name -Value $node -Scope Script
 }
 $script:clock = [Diagnostics.Stopwatch]::StartNew()
+$script:lastTime = 0.0
 $script:nextBlink = 3.5
 $script:happyUntil = 0.0
-$script:nextMonitor = 0.0
+$script:lastInteraction = 0.0
+$script:pet = 0.0
 $script:follow = $true
+$script:gravity = $true
+$script:ledge = $true
 $script:monitor = ''
+$script:lastFocusMonitor = ''
+$script:nextMonitor = 0.0
 $script:drag = $false
 $script:dragMoved = $false
 $script:hwnd = [IntPtr]::Zero
+$script:posX = 0.0; $script:posY = 0.0
+$script:vx = 0.0; $script:vy = 0.0
+$script:width = 220; $script:height = 232; $script:foot = 206.0
+$script:landImpact = 0.0
+$script:lastPointer = [System.Windows.Forms.Cursor]::Position
+$script:lastSentX = -999999; $script:lastSentY = -999999
+$script:springs = @{
+  body=@{a=0.0;v=0.0}; head=@{a=0.0;v=0.0}; left=@{a=0.0;v=0.0}
+  right=@{a=0.0;v=0.0}; tail=@{a=0.0;v=0.0}
+}
+function Limit([double]$n,[double]$lo,[double]$hi) {
+    return [Math]::Max($lo,[Math]::Min($hi,$n))
+}
+function Step-Joint($joint,[double]$target,[double]$dt,[double]$stiff,[double]$damp,[double]$max) {
+    $joint.v += (($target - $joint.a) * $stiff - $joint.v * $damp) * $dt
+    $joint.a = Limit ($joint.a + $joint.v * $dt) (-$max) $max
+    return [double]$joint.a
+}
 function Get-ActiveScreen {
     $foreground = [CatNative]::GetForegroundWindow()
     if ($foreground -ne [IntPtr]::Zero -and $foreground -ne $script:hwnd) {
@@ -90,132 +154,248 @@ function Get-ActiveScreen {
     }
     return [System.Windows.Forms.Screen]::FromPoint([System.Windows.Forms.Cursor]::Position)
 }
+function Update-Dimensions {
+    $rect = New-Object CatNative+RECT
+    if ([CatNative]::GetWindowRect($script:hwnd, [ref]$rect)) {
+        $script:width = $rect.Right - $rect.Left
+        $script:height = $rect.Bottom - $rect.Top
+        $script:foot = $script:height * (206.0 / 232.0)
+    }
+}
+function Send-Position {
+    $x = [int][Math]::Round($script:posX); $y = [int][Math]::Round($script:posY)
+    if ($x -ne $script:lastSentX -or $y -ne $script:lastSentY) {
+        [CatNative]::Move($script:hwnd,$x,$y)
+        $script:lastSentX = $x; $script:lastSentY = $y
+    }
+}
 function Move-CatToScreen($screen) {
     if ($script:hwnd -eq [IntPtr]::Zero) { return }
-    $rect = New-Object CatNative+RECT
-    if (-not [CatNative]::GetWindowRect($script:hwnd, [ref]$rect)) { return }
+    Update-Dimensions
     $area = $screen.WorkingArea
-    $width = $rect.Right - $rect.Left
-    $height = $rect.Bottom - $rect.Top
-    [CatNative]::Move($script:hwnd, [Math]::Max($area.Left, $area.Right - $width - 18), [Math]::Max($area.Top, $area.Bottom - $height - 12))
+    $script:posX = [Math]::Max($area.Left,$area.Right-$script:width-8)
+    $script:posY = [Math]::Max($area.Top,$area.Bottom-$script:foot)
+    $script:vx=0.0; $script:vy=0.0
     $script:monitor = $screen.DeviceName
+    $script:lastFocusMonitor = (Get-ActiveScreen).DeviceName
+    $script:lastSentX=-999999; $script:lastSentY=-999999
+    Send-Position
+}
+function React-Cat {
+    $script:lastInteraction = $script:clock.Elapsed.TotalSeconds
+    $script:happyUntil = $script:lastInteraction + 2.8
+    $script:pet = [Math]::Min(1.0,$script:pet+0.48)
 }
 function Show-Cat {
     if (-not $script:window.IsVisible) { $script:window.Show() }
     Move-CatToScreen (Get-ActiveScreen)
+    React-Cat
 }
 function Hide-Cat {
     $script:drag = $false
     $script:window.Hide()
 }
-function React-Cat {
-    $script:happyUntil = $script:clock.Elapsed.TotalSeconds + 1.8
+function Refresh-Ledge {
+    $script:ledgeRect = $null
+    if (-not $script:ledge) { return }
+    $fg = [CatNative]::GetForegroundWindow()
+    if ($fg -eq [IntPtr]::Zero -or $fg -eq $script:hwnd -or [CatNative]::IsZoomed($fg) -or [CatNative]::IsIconic($fg) -or -not [CatNative]::IsWindowVisible($fg)) { return }
+    $r = New-Object CatNative+RECT
+    if ([CatNative]::GetWindowRect($fg,[ref]$r) -and ($r.Right-$r.Left) -gt 180 -and ($r.Bottom-$r.Top) -gt 120) { $script:ledgeRect = $r }
 }
+$script:ledgeRect = $null
 $script:window.Add_SourceInitialized({
     $script:hwnd = (New-Object System.Windows.Interop.WindowInteropHelper $script:window).Handle
     [CatNative]::NoActivate($script:hwnd)
 })
 $script:window.Add_ContentRendered({ Move-CatToScreen (Get-ActiveScreen) })
 $script:Cat.Add_MouseLeftButtonDown({
-    param($sender, $e)
+    param($sender,$e)
     $script:dragOrigin = [System.Windows.Forms.Cursor]::Position
-    $script:windowOrigin = New-Object CatNative+RECT
-    if ([CatNative]::GetWindowRect($script:hwnd,[ref]$script:windowOrigin)) {
-        $script:drag = $true
-        $script:dragMoved = $false
-    }
+    $script:dragStartX = $script:posX; $script:dragStartY = $script:posY
+    $script:drag = $true; $script:dragMoved = $false
+    $script:vx=0.0; $script:vy=0.0
+    $script:lastInteraction = $script:clock.Elapsed.TotalSeconds
     $e.Handled = $true
 })
-# Tray menu is available even when hidden.
+$script:Cat.Add_MouseLeftButtonUp({
+    param($sender,$e)
+    if ($script:drag -and -not $script:dragMoved) { $script:drag=$false; React-Cat }
+    $e.Handled=$true
+})
 $script:tray = New-Object System.Windows.Forms.NotifyIcon
 $script:tray.Icon = [System.Drawing.SystemIcons]::Information
-$script:tray.Text = 'Floating Cat - Phase 1'
+$script:tray.Text = 'Floating Cat - Phase 1.1'
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
-$showItem = $menu.Items.Add('Show / summon cat')
-$showItem.Add_Click({ Show-Cat })
-$hideItem = $menu.Items.Add('Hide cat')
-$hideItem.Add_Click({ Hide-Cat })
+$showItem = $menu.Items.Add('Show / summon cat'); $showItem.Add_Click({ Show-Cat })
+$hideItem = $menu.Items.Add('Hide cat'); $hideItem.Add_Click({ Hide-Cat })
+$petItem = $menu.Items.Add('Pet cat'); $petItem.Add_Click({ React-Cat })
 $followItem = $menu.Items.Add('Follow active monitor')
-$followItem.CheckOnClick = $true
-$followItem.Checked = $true
-$followItem.Add_CheckedChanged({
-    param($sender,$e)
-    $script:follow = $sender.Checked
-    if ($script:follow -and $script:window.IsVisible) { Move-CatToScreen (Get-ActiveScreen) }
-})
+$followItem.CheckOnClick=$true; $followItem.Checked=$true
+$followItem.Add_CheckedChanged({ param($sender,$e) $script:follow=$sender.Checked; if($script:follow -and $script:window.IsVisible){Move-CatToScreen (Get-ActiveScreen)} })
+$gravityItem=$menu.Items.Add('Gravity and ragdoll physics')
+$gravityItem.CheckOnClick=$true; $gravityItem.Checked=$true
+$gravityItem.Add_CheckedChanged({ param($sender,$e) $script:gravity=$sender.Checked; $script:vx=0.0; $script:vy=0.0 })
+$ledgeItem=$menu.Items.Add('Land on active window')
+$ledgeItem.CheckOnClick=$true; $ledgeItem.Checked=$true
+$ledgeItem.Add_CheckedChanged({ param($sender,$e) $script:ledge=$sender.Checked; Refresh-Ledge })
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
-$exitItem = $menu.Items.Add('Exit')
-$exitItem.Add_Click({ $script:window.Close() })
-$script:tray.ContextMenuStrip = $menu
-$script:tray.Add_DoubleClick({ Show-Cat })
-$script:tray.Visible = $true
-$context = New-Object System.Windows.Controls.ContextMenu
+$exitItem=$menu.Items.Add('Exit'); $exitItem.Add_Click({ $script:window.Close() })
+$script:tray.ContextMenuStrip=$menu
+$script:tray.Add_DoubleClick({ Show-Cat }); $script:tray.Visible=$true
+$context=New-Object System.Windows.Controls.ContextMenu
 foreach ($item in @('Pet me','Summon to active screen','Hide (restore from tray)','Exit')) {
-    $m = New-Object System.Windows.Controls.MenuItem
-    $m.Header = $item
-    switch ($item) {
-        'Pet me' { $m.Add_Click({ React-Cat }) }
-        'Summon to active screen' { $m.Add_Click({ Move-CatToScreen (Get-ActiveScreen) }) }
-        'Hide (restore from tray)' { $m.Add_Click({ Hide-Cat }) }
-        'Exit' { $m.Add_Click({ $script:window.Close() }) }
+    $m=New-Object System.Windows.Controls.MenuItem; $m.Header=$item
+    switch($item) {
+      'Pet me' { $m.Add_Click({ React-Cat }) }
+      'Summon to active screen' { $m.Add_Click({ Move-CatToScreen (Get-ActiveScreen) }) }
+      'Hide (restore from tray)' { $m.Add_Click({ Hide-Cat }) }
+      'Exit' { $m.Add_Click({ $script:window.Close() }) }
     }
     [void]$context.Items.Add($m)
 }
-$script:Cat.ContextMenu = $context
-$script:timer = New-Object System.Windows.Threading.DispatcherTimer
-$script:timer.Interval = [TimeSpan]::FromMilliseconds(33)
+$script:Cat.ContextMenu=$context
+$script:timer=New-Object System.Windows.Threading.DispatcherTimer
+$script:timer.Interval=[TimeSpan]::FromMilliseconds(25)
 $script:timer.Add_Tick({
-    if (-not $script:window.IsVisible) { return }
-    $t = $script:clock.Elapsed.TotalSeconds
+    $t=$script:clock.Elapsed.TotalSeconds
+    $dt=Limit ($t-$script:lastTime) 0.008 0.040
+    $script:lastTime=$t
+    if (-not $script:window.IsVisible -or $script:hwnd -eq [IntPtr]::Zero) { return }
+    $p=[System.Windows.Forms.Cursor]::Position
+    $pointerSpeed=([Math]::Abs($p.X-$script:lastPointer.X)+[Math]::Abs($p.Y-$script:lastPointer.Y))/$dt
+    $script:lastPointer=$p
+    # Monitor follow responds to changes in the foreground monitor, not manual drag position.
+    if ($t -ge $script:nextMonitor) {
+        $script:nextMonitor=$t+0.35
+        Update-Dimensions; Refresh-Ledge
+        $focus=Get-ActiveScreen
+        if ($script:follow -and -not $script:drag -and $focus.DeviceName -ne $script:lastFocusMonitor) {
+            Move-CatToScreen $focus
+        }
+        $script:lastFocusMonitor=$focus.DeviceName
+    }
     if ($script:drag) {
-        $p = [System.Windows.Forms.Cursor]::Position
-        $dx = $p.X - $script:dragOrigin.X
-        $dy = $p.Y - $script:dragOrigin.Y
-        if ([Math]::Abs($dx) + [Math]::Abs($dy) -gt 5) { $script:dragMoved = $true }
-        if ($script:dragMoved) { [CatNative]::Move($script:hwnd, ($script:windowOrigin.Left + $dx), ($script:windowOrigin.Top + $dy)) }
+        $dx=$p.X-$script:dragOrigin.X; $dy=$p.Y-$script:dragOrigin.Y
+        if ([Math]::Abs($dx)+[Math]::Abs($dy) -gt 4) { $script:dragMoved=$true }
+        if ($script:dragMoved) {
+            $nx=$script:dragStartX+$dx; $ny=$script:dragStartY+$dy
+            $script:vx=0.55*$script:vx+0.45*(Limit (($nx-$script:posX)/$dt) -1600 1600)
+            $script:vy=0.55*$script:vy+0.45*(Limit (($ny-$script:posY)/$dt) -1600 1600)
+            $script:posX=$nx; $script:posY=$ny
+            $script:lastInteraction=$t
+        }
         if ([CatNative]::GetAsyncKeyState(1) -ge 0) {
-            $script:drag = $false
+            $script:drag=$false
             if (-not $script:dragMoved) { React-Cat }
-            $script:monitor = (Get-ActiveScreen).DeviceName
+            elseif (-not $script:gravity) { $script:vx=0.0; $script:vy=0.0 }
+            $script:lastFocusMonitor=(Get-ActiveScreen).DeviceName
         }
     }
-    $happy = $t -lt $script:happyUntil
-    if ($happy) {
-        $script:Bob.Y = -[Math]::Abs([Math]::Sin($t * 9)) * 9
-        $script:TailAngle.Angle = [Math]::Sin($t * 12) * 13
-        $script:Heart.Opacity = [Math]::Min(1, [Math]::Max(0, ($script:happyUntil - $t) * 2))
-        $script:Smile.Opacity = 1
-        $script:BlushL.Opacity = 0.75; $script:BlushR.Opacity = 0.75
-    } else {
-        $script:Bob.Y = [Math]::Sin($t * 2.1) * 2.7
-        $script:TailAngle.Angle = [Math]::Sin($t * 2.3) * 7
-        $script:Heart.Opacity = 0
-        $script:Smile.Opacity = 0
-        $script:BlushL.Opacity = 0; $script:BlushR.Opacity = 0
+    $screen=[System.Windows.Forms.Screen]::FromPoint(([System.Drawing.Point]::new([int]($script:posX+$script:width/2),[int]($script:posY+$script:height/2))))
+    $area=$screen.WorkingArea
+    $onGround=$false
+    if (-not $script:drag -and $script:gravity) {
+        $previousFoot=$script:posY+$script:foot
+        $script:vy=Limit ($script:vy+1350*$dt) -1800 1800
+        $script:vx *= [Math]::Exp(-1.1*$dt)
+        $script:posX += $script:vx*$dt
+        $script:posY += $script:vy*$dt
+        $minX=$area.Left; $maxX=[Math]::Max($minX,$area.Right-$script:width)
+        if($script:posX -lt $minX){$script:posX=$minX;$script:vx=[Math]::Abs($script:vx)*0.35}
+        if($script:posX -gt $maxX){$script:posX=$maxX;$script:vx=-[Math]::Abs($script:vx)*0.35}
+        if($script:posY -lt $area.Top){$script:posY=$area.Top;$script:vy=[Math]::Abs($script:vy)*0.2}
+        $floor=[double]$area.Bottom
+        # Treat the active non-maximized window's top edge as a one-way platform.
+        $r=$script:ledgeRect
+        $center=$script:posX+$script:width*0.52
+        if ($null -ne $r -and $r.Top -gt ($area.Top+$script:foot+4) -and $r.Top -lt $floor -and $center -gt ($r.Left+22) -and $center -lt ($r.Right-22) -and $previousFoot -le ($r.Top+3) -and $script:vy -ge 0) { $floor=[double]$r.Top }
+        if ($script:posY+$script:foot -ge $floor) {
+            $script:posY=$floor-$script:foot
+            $impact=[Math]::Max(0,$script:vy)
+            if ($impact -gt 115) {
+                $script:vy=-$impact*0.34
+                $script:landImpact=Limit ($impact/900) 0 0.23
+                $script:springs.left.v-=35; $script:springs.right.v+=35
+            } else { $script:vy=0.0; $onGround=$true }
+            $script:vx *= [Math]::Exp(-7*$dt)
+            if ([Math]::Abs($script:vx) -lt 5) { $script:vx=0.0 }
+        }
+    } elseif(-not $script:drag) {
+        # With gravity off, leave the cat where released but keep it reachable.
+        $script:posX=Limit $script:posX $area.Left ([Math]::Max($area.Left,$area.Right-$script:width))
+        $script:posY=Limit $script:posY $area.Top ([Math]::Max($area.Top,$area.Bottom-$script:foot))
     }
-    $blink = $t - $script:nextBlink
-    if ($blink -ge 0 -and $blink -lt 0.23) {
-        $script:EyeScale.ScaleY = [Math]::Max(0.07, [Math]::Abs([Math]::Cos($blink / 0.23 * [Math]::PI)))
-    } else {
-        $script:EyeScale.ScaleY = 1
-        if ($blink -ge 0.23) { $script:nextBlink = $t + (Get-Random -Minimum 3 -Maximum 8) }
+    Send-Position
+    # Moving the cursor gently across the head counts as petting; a stationary hover does not.
+    if (-not $script:drag -and $pointerSpeed -gt 25 -and $pointerSpeed -lt 1800) {
+        $ux=($p.X-$script:posX)*220.0/[Math]::Max(1,$script:width)-23
+        $uy=($p.Y-$script:posY)*232.0/[Math]::Max(1,$script:height)-24
+        if ($ux -gt 28 -and $ux -lt 145 -and $uy -gt 10 -and $uy -lt 115) {
+            $script:pet=Limit ($script:pet+$dt*1.5) 0 1
+            $script:happyUntil=$t+2.2; $script:lastInteraction=$t
+        }
     }
-    if ($script:follow -and -not $script:drag -and $t -ge $script:nextMonitor) {
-        $script:nextMonitor = $t + 0.75
-        $screen = Get-ActiveScreen
-        if ($screen.DeviceName -ne $script:monitor) { Move-CatToScreen $screen }
+    $happy=$t -lt $script:happyUntil
+    if (-not $happy) { $script:pet=Limit ($script:pet-$dt*0.5) 0 1 }
+    $idle=$t-$script:lastInteraction
+    $sleep=($idle -ge 45 -and -not $script:drag -and -not $happy -and [Math]::Abs($script:vy) -lt 20)
+    $yawning=($idle -ge 23 -and $idle -lt 24.5 -and -not $happy -and -not $script:drag)
+    $stretch=($idle -ge 12 -and $idle -lt 13.8 -and -not $happy -and -not $script:drag)
+    $air=($script:gravity -and -not $onGround -and [Math]::Abs($script:vy) -gt 80)
+    $motion=0.0
+    if ($script:gravity -and ($script:dragMoved -and $script:drag -or $air -or [Math]::Abs($script:vx) -gt 20)) { $motion=Limit (-$script:vx/55) -25 25 }
+    $headTarget=$motion*0.65; $bodyTarget=$motion*0.7
+    $leftTarget=-$motion*0.8; $rightTarget=-$motion*1.05
+    $tailTarget=[Math]::Sin($t*2.3)*6-$motion*1.5
+    if($air){$leftTarget-=8;$rightTarget+=8}
+    if($happy){$headTarget+=[Math]::Sin($t*8)*3;$tailTarget+=[Math]::Sin($t*15)*20;$leftTarget+=[Math]::Sin($t*10)*5;$rightTarget-=[Math]::Sin($t*10)*5}
+    if($sleep){$headTarget=12;$bodyTarget=4;$leftTarget=-6;$rightTarget=6;$tailTarget=-8}
+    if($stretch){$leftTarget=-16;$rightTarget=16;$headTarget=-7;$tailTarget=18}
+    $script:BodyAngle.Angle=Step-Joint $script:springs.body $bodyTarget $dt 65 12 24
+    $script:HeadAngle.Angle=Step-Joint $script:springs.head $headTarget $dt 85 12 22
+    $script:LeftLeg.Angle=Step-Joint $script:springs.left $leftTarget $dt 65 10 35
+    $script:RightLeg.Angle=Step-Joint $script:springs.right $rightTarget $dt 60 9 35
+    $script:TailAngle.Angle=Step-Joint $script:springs.tail $tailTarget $dt 50 8 42
+    $earTwitch=0.0
+    if ($happy) { $earTwitch=[Math]::Sin($t*15)*4 } elseif (-not $sleep -and ($t % 7) -lt 0.5) { $earTwitch=[Math]::Sin($t*25)*3 }
+    $script:EarL.Angle=$earTwitch-$motion*0.12
+    $script:EarR.Angle=-$earTwitch-$motion*0.12
+    $script:landImpact *= [Math]::Exp(-8*$dt)
+    $breath=[Math]::Sin($t*2.2)*0.012
+    $script:Squash.ScaleY=1-$script:landImpact+$breath
+    $script:Squash.ScaleX=1+$script:landImpact*0.7-$breath*0.5
+    if($stretch){$script:Squash.ScaleY+=0.10}
+    $script:Bob.Y=0
+    if($happy -and -not $script:drag){$script:Bob.Y=-[Math]::Abs([Math]::Sin($t*9))*((3+7*$script:pet))}
+    $script:Eyes.Opacity=1; $script:HappyEyes.Opacity=0; $script:SleepEyes.Opacity=0
+    $script:Smile.Opacity=1; $script:Grin.Opacity=0; $script:Tongue.Opacity=0; $script:Yawn.Opacity=0
+    $script:Heart.Opacity=0; $script:Heart2.Opacity=0; $script:SleepText.Opacity=0
+    $script:BlushL.Opacity=0; $script:BlushR.Opacity=0
+    if($happy){
+        $script:Eyes.Opacity=0;$script:HappyEyes.Opacity=1
+        $script:Smile.Opacity=0;$script:Grin.Opacity=1;$script:Tongue.Opacity=1
+        $fade=Limit (($script:happyUntil-$t)*2) 0 1
+        $script:Heart.Opacity=$fade; $script:Heart2.Opacity=$fade*$script:pet
+        $script:BlushL.Opacity=0.45+0.4*$script:pet; $script:BlushR.Opacity=$script:BlushL.Opacity
+    } elseif($sleep -or $yawning) {
+        $script:Eyes.Opacity=0;$script:SleepEyes.Opacity=1
+        if($sleep){$script:SleepText.Opacity=0.55+0.35*[Math]::Sin($t*2)}
+        if($yawning){$script:Smile.Opacity=0;$script:Yawn.Opacity=1}
     }
+    $blink=$t-$script:nextBlink
+    if($blink -ge 0 -and $blink -lt 0.23){$script:EyeScale.ScaleY=[Math]::Max(0.07,[Math]::Abs([Math]::Cos($blink/0.23*[Math]::PI)))}
+    else{$script:EyeScale.ScaleY=1;if($blink -ge 0.23){$script:nextBlink=$t+(Get-Random -Minimum 3 -Maximum 8)}}
 })
 $script:timer.Start()
-$app = New-Object System.Windows.Application
-$app.ShutdownMode = [System.Windows.ShutdownMode]::OnMainWindowClose
+$app=New-Object System.Windows.Application
+$app.ShutdownMode=[System.Windows.ShutdownMode]::OnMainWindowClose
 [void]$app.Run($script:window)
 } catch {
-    [System.Windows.MessageBox]::Show($_.Exception.ToString(), 'Floating Cat - startup error') | Out-Null
+    [System.Windows.MessageBox]::Show($_.Exception.ToString(),'Floating Cat - startup error') | Out-Null
     Write-Error $_
 } finally {
-    if ($script:timer) { $script:timer.Stop() }
-    if ($script:tray) { $script:tray.Visible = $false; $script:tray.Dispose() }
-    $mutex.ReleaseMutex()
-    $mutex.Dispose()
+    if($script:timer){$script:timer.Stop()}
+    if($script:tray){$script:tray.Visible=$false;$script:tray.Dispose()}
+    $mutex.ReleaseMutex();$mutex.Dispose()
 }

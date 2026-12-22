@@ -20,4 +20,5 @@
   </g>
   <g fill="#8AD4D9" opacity=".6"><ellipse cx="66" cy="91.5" rx="2" ry="2.5"/><ellipse cx="123" cy="91.5" rx="2" ry="2.5"/></g>
   <ellipse cx="90" cy="96.5" rx="3" ry="2.5" fill="#38545C"/>
+  <path d="M80 103 Q85 111 90 103 Q95 111 100 103" fill="none" stroke="#38545C" stroke-width="2.7" stroke-linecap="round"/>
 </svg>

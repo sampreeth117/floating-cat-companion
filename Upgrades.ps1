@@ -274,9 +274,7 @@ $script:animationUntil=0.0
 $script:animationStart=0.0
 function Convert-AnimationFrames([string]$source){
     $frames=@()
-    foreach($line in ($source -split '
-?
-')){
+    foreach($line in ($source -split '\r?\n')){
         if([string]::IsNullOrWhiteSpace($line)){continue}
         $v=$line -split ','
         if($v.Count -ne 7){throw 'Each row needs time, head, body, tail, left leg, right leg, ear.'}

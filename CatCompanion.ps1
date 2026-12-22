@@ -1,5 +1,5 @@
 # Floating Cat - offline companion.
-param([ValidateRange(1,4)][int]$CompanionId=1)
+param([ValidateRange(1,4)][int]$CompanionId=1,[switch]$SmokeTest)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms, System.Drawing
 $mutex = New-Object System.Threading.Mutex($false, ('Local\SamFloatingCatPhase1'+$(if($CompanionId -eq 1){''}else{"-$CompanionId"})))
@@ -627,7 +627,7 @@ Add-Phase3Menu $menu
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 $exitItem=$menu.Items.Add('Exit'); $exitItem.Add_Click({ $script:window.Close() })
 $script:tray.ContextMenuStrip=$menu
-$script:tray.Add_DoubleClick({ Show-Cat }); $script:tray.Visible=$true
+$script:tray.Add_DoubleClick({ Show-Cat }); $script:tray.Visible=(-not $SmokeTest)
 $context=New-Object System.Windows.Controls.ContextMenu
 foreach ($item in @('Customize character...','Play: chase cursor','Summon to active screen','Hide (restore from tray)','Exit')) {
     $m=New-Object System.Windows.Controls.MenuItem; $m.Header=$item
@@ -878,12 +878,13 @@ $script:timer.Add_Tick({
     if($blink -ge 0 -and $blink -lt 0.23){$script:EyeScale.ScaleY=[Math]::Max(0.07,[Math]::Abs([Math]::Cos($blink/0.23*[Math]::PI)))}
     else{$script:EyeScale.ScaleY=1;if($blink -ge 0.23){$script:nextBlink=$t+(Get-Random -Minimum 3 -Maximum 8)}}
 })
+if($SmokeTest){Write-Host "Companion initialization and menu construction OK";return}
 $script:timer.Start()
 $app=New-Object System.Windows.Application
 $app.ShutdownMode=[System.Windows.ShutdownMode]::OnMainWindowClose
 [void]$app.Run($script:window)
 } catch {
-    [System.Windows.MessageBox]::Show($_.Exception.ToString(),'Floating Cat - startup error') | Out-Null
+    if(-not $SmokeTest){[System.Windows.MessageBox]::Show($_.Exception.ToString(),'Floating Cat - startup error') | Out-Null}
     Write-Error $_
 } finally {
     if($script:initialized -and (Get-Command Save-CompanionSettings -ErrorAction SilentlyContinue)){Save-CompanionSettings}

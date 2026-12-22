@@ -15,6 +15,11 @@ jobs:
         run: |
           powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File Verify-Phase5.ps1 -PublicSource
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Initialize app and menus without displaying cat
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File CatCompanion.ps1 -SmokeTest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Compile GUI host
         shell: powershell
         run: |

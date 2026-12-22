@@ -492,6 +492,7 @@ $script:ledgeRect = $null
 . (Join-Path $PSScriptRoot 'Phase3.ps1')
 . (Join-Path $PSScriptRoot 'Phase5.ps1')
 . (Join-Path $PSScriptRoot 'Startup.ps1')
+. (Join-Path $PSScriptRoot 'Upgrades.ps1')
 Initialize-Phase5
 $script:window.Add_SourceInitialized({
     $script:hwnd = (New-Object System.Windows.Interop.WindowInteropHelper $script:window).Handle
@@ -792,6 +793,10 @@ $script:timer.Add_Tick({
         $script:EyeLook.X=2*[Math]::Sin($t*2.5); $script:EyeLook.Y=4
     } elseif($contextMode -eq 'Listening'){
         $script:EyeLook.X=Limit (($p.X-($script:posX+$script:width*.5))/90) -5 5
+    }
+    if(-not $happy -and -not $sleep -and -not $yawning -and -not $annoyed -and -not $startled -and -not $contextMode -and -not $script:quiet){
+        $script:EyeLook.X=Limit (($p.X-$script:posX-$script:width*.5)/110) -5 5
+        $script:EyeLook.Y=Limit (($p.Y-$script:posY-$script:height*.4)/100) -4 4
     }
     $blink=$t-$script:nextBlink
     if($blink -ge 0 -and $blink -lt 0.23){$script:EyeScale.ScaleY=[Math]::Max(0.07,[Math]::Abs([Math]::Cos($blink/0.23*[Math]::PI)))}

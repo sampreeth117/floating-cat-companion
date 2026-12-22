@@ -441,7 +441,7 @@ function Test-Fullscreen {
 }
 function Update-Fullscreen([double]$now) {
     $script:nextFullscreenCheck=$now+0.10
-    if (Test-Fullscreen) {
+    if ((Test-Fullscreen) -or (Test-AppExclusion)) {
         $script:fullscreenClearSince=-1
         if(-not $script:fullscreenSuppressed) {
             $script:fullscreenSuppressed=$true
@@ -611,6 +611,7 @@ Add-BasketMenu $menu
 Add-SizeMenu $menu
 Add-FriendshipMenu $menu
 Add-SeasonMenu $menu
+Add-ExclusionMenu $menu
 Add-Phase3Menu $menu
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 $exitItem=$menu.Items.Add('Exit'); $exitItem.Add_Click({ $script:window.Close() })

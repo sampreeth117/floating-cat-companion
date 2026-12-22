@@ -134,6 +134,7 @@ function Read-CompanionSettings {
         foreach($key in @('muted','quiet','roam','follow','gravity','ledge','phase3Aware','phase3PowerAlerts')){
             if($s.$key -is [bool]){Set-Variable -Name $key -Scope Script -Value $s.$key}
         }
+        $script:exclusions=@($s.exclusions | Where-Object {$_ -match '^[a-zA-Z0-9_. -]{1,64}$'} | Select-Object -First 50)
         if($s.basket -in @('None','Wicker','Cloud','Rose')){Select-Basket $s.basket}
         if($null -ne $s.scale){Set-CompanionScale ([double]$s.scale)}
         if($null -ne $s.volume){$script:volume=Limit ([double]$s.volume) 0 1}
@@ -208,4 +209,22 @@ function Add-SeasonMenu($menu) {
 $sub=New-Object System.Windows.Forms.ToolStripMenuItem 'Seasonal outfits'
     foreach($name in @('Winter snow','Spring garden','Autumn pumpkin','Festival sparkle')){$i=$sub.DropDownItems.Add($name);$i.Add_Click({param($sender,$e) Set-SeasonalOutfit $sender.Text})}
     [void]$menu.Items.Add($sub)
+}
+
+function Test-AppExclusion {
+    if($script:exclusions.Count -eq 0){return $false}
+    $name=[CatNative]::ForegroundProcessName([CatNative]::GetForegroundWindow())
+    return ($name -and $name -in $script:exclusions)
+}
+function Edit-AppExclusions {
+    Add-Type -AssemblyName Microsoft.VisualBasic
+    $value=[Microsoft.VisualBasic.Interaction]::InputBox('Enter process names separated by commas (e.g. game, vlc). Leave blank to clear.','Hide in selected apps',($script:exclusions -join ', '))
+    $script:exclusions=@($value -split ',' | ForEach-Object {$_.Trim() -replace '\.exe$',''} | Where-Object {$_ -match '^[a-zA-Z0-9_. -]{1,64}$'} | Select-Object -Unique -First 50)
+    Save-CompanionSettings
+}
+
+
+
+function Add-ExclusionMenu($menu) {
+$i=$menu.Items.Add('Hide in selected applications...');$i.Add_Click({Edit-AppExclusions})
 }

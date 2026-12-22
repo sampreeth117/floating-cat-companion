@@ -134,6 +134,7 @@ function Read-CompanionSettings {
         foreach($key in @('muted','quiet','roam','follow','gravity','ledge','phase3Aware','phase3PowerAlerts')){
             if($s.$key -is [bool]){Set-Variable -Name $key -Scope Script -Value $s.$key}
         }
+        if($null -ne $s.scale){Set-CompanionScale ([double]$s.scale)}
         if($null -ne $s.volume){$script:volume=Limit ([double]$s.volume) 0 1}
         if($null -ne $s.friendship){$script:friendship=[int](Limit ([double]$s.friendship) 0 1000000)}
         if($null -ne $s.x -and $null -ne $s.y){$script:savedPosition=[pscustomobject]@{X=[int]$s.x;Y=[int]$s.y}}
@@ -163,5 +164,25 @@ function Add-FriendshipPoint {
 function Add-FriendshipMenu($menu){
     $script:friendItem=$menu.Items.Add('Friendship');$script:friendItem.Enabled=$false
     $script:friendItem.Text=('Friendship: level '+(1+[Math]::Floor([Math]::Sqrt($script:friendship/5))))
+}
+
+
+function Set-CompanionScale([double]$scale){
+    $script:scale=Limit $scale 0.4 1.5
+    $oldFoot=$script:foot
+    $script:window.Width=220*$script:scale;$script:window.Height=232*$script:scale
+    if($script:hwnd -ne [IntPtr]::Zero){$script:window.UpdateLayout();Update-Dimensions;$script:posY+=$oldFoot-$script:foot;Restore-CompanionBounds;Send-Position}
+}
+function Restore-CompanionBounds {
+    $area=[System.Windows.Forms.Screen]::FromPoint([Drawing.Point]::new([int]$script:posX,[int]$script:posY)).WorkingArea
+    $script:posX=Limit $script:posX $area.Left ([Math]::Max($area.Left,$area.Right-$script:width))
+    $script:posY=Limit $script:posY $area.Top ([Math]::Max($area.Top,$area.Bottom-$script:foot))
+}
+function Add-SizeMenu($menu){
+    $sub=New-Object System.Windows.Forms.ToolStripMenuItem 'Size (40-150%)'
+    $hostItem=New-Object System.Windows.Forms.ToolStripControlHost ([System.Windows.Forms.TrackBar]::new())
+    $slider=$hostItem.Control;$slider.Minimum=40;$slider.Maximum=150;$slider.TickFrequency=10;$slider.Value=[int]($script:scale*100);$slider.Width=180
+    $slider.Add_ValueChanged({param($sender,$e) Set-CompanionScale ($sender.Value/100.0)})
+    [void]$sub.DropDownItems.Add($hostItem);[void]$menu.Items.Add($sub)
 }
 

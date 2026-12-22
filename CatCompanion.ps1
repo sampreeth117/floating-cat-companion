@@ -608,6 +608,7 @@ Add-LaserMenu $menu
 Add-TreatMenu $menu
 Add-MouseToyMenu $menu
 Add-BasketMenu $menu
+Add-SizeMenu $menu
 Add-FriendshipMenu $menu
 Add-Phase3Menu $menu
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))

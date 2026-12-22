@@ -4,7 +4,16 @@ WINDOWS ACCEPTANCE CHECKS (run on your PC)
 [ ] Enter a YouTube/video fullscreen mode, cat vanishes and becomes silent.
 [ ] Exit video fullscreen, cat returns without a greeting.
 [ ] Repeat using F11 browser fullscreen.
-[ ] Repeat using a media player and, if available, a borderless/fullscreen game.
+[ ] Repeat using a media player, an exclusive fullscreen game and a borderless
+    fullscreen game. Cat and prop must be hidden and purring stopped.
+[ ] Enter fullscreen 10 seconds after petting; wait at least 60 seconds;
+    leave fullscreen. Cat should resume from about 10 seconds of petting-idle,
+    not immediately become asleep due to time spent in fullscreen.
+[ ] Enter fullscreen while purring or in a contextual pose; no audio/props.
+[ ] On multi-monitor setup, switch focus to a second monitor while a
+    previously detected fullscreen game remains fullscreen on the first;
+    cat should stay paused. Minimize or exit the game, check recovery.
+[ ] Auto-hide-taskbar maximized app may conservatively trigger pause.
 [ ] Play a video with black letterbox bars: cat stays hidden over the whole video.
 [ ] Hide cat manually, enter/exit fullscreen: cat stays hidden.
 [ ] With video fullscreen, select Show from tray: cat stays hidden until exit.
@@ -25,10 +34,17 @@ Geometry/state checks are heuristics, not native Windows runtime tests.
 PHASE 3 CHECKS
 [ ] Right-click tray > Context awareness: current category appears.
 [ ] Open Brave, VS Code/Antigravity, and Notepad/Office; after about 2 seconds
-    verify category. Wait 45 seconds between context messages.
-[ ] Context switch shows a short text bubble and subtle head tilt when awake.
-    It must not create hearts, meow, or reset sleep after 45 seconds.
-[ ] Disable app reactions: category displays disabled; no context bubble.
+    verify category. Allow 7 seconds between reactions.
+[ ] Coding/AI/browser: miniature laptop and alternating paws, no text.
+[ ] Office/files: book and page-turn. Communication/media: attentive look.
+[ ] Creative/desktop/windowed game: small paw wave.
+[ ] Change categories after 7 seconds, or use React to current app now.
+    Reactions must not create hearts, meows or reset the 45-second idle clock.
+[ ] A switch can briefly rouse a sleeping cat; after the pose, she returns
+    to sleep if already idle. No automatic repeated poses while asleep.
+[ ] Context visual disappears promptly on dragging, Quiet, manual Hide or
+    fullscreen. Reminder and battery text still work independently.
+[ ] Disable app reactions: category displays disabled; no context animation.
 [ ] Battery-capable laptop: unplug/reconnect AC and wait up to 10 seconds.
     A text reaction appears, with no sound. No need to discharge the PC.
 [ ] If battery naturally reaches 20% unplugged, low-battery note appears once.
@@ -45,5 +61,5 @@ PHASE 3 CHECKS
 [ ] Exit and restart: timers and settings reset, Phase 2 sounds unchanged.
 
 Optional syntax and categorization smoke tests on Windows: double-click
-Verify-Phase3.cmd. This checks source parsing, six sound assets and category
-classification only; it does not launch the cat or test actual desktop WPF.
+Verify-Phase3.cmd. This checks source parsing, actual WPF XAML loading, six sound assets and
+category classification; it does not display the cat or test live desktop behavior.

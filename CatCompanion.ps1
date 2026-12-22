@@ -1,4 +1,4 @@
-# Phase 3 - native Windows desktop companion. No networking or installation.
+# Phase 3.1 - animated application reactions and fullscreen pause.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms, System.Drawing
 $mutex = New-Object System.Threading.Mutex($false, 'Local\SamFloatingCatPhase1')
@@ -130,6 +130,35 @@ public static class CatNative {
    <Ellipse x:Name="BlushL" Canvas.Left="36" Canvas.Top="100" Width="17" Height="8" Fill="#F5A7AB" Opacity="0"/>
    <Ellipse x:Name="BlushR" Canvas.Left="123" Canvas.Top="100" Width="17" Height="8" Fill="#F5A7AB" Opacity="0"/>
    </Canvas>
+   <!-- Context props are part of the cat, never a new window or input target. -->
+   <Canvas x:Name="TypingScene" Canvas.Left="42" Canvas.Top="127" Width="90" Height="50" Visibility="Collapsed" IsHitTestVisible="False">
+     <Path Data="M 12,2 L 78,2 L 73,29 L 17,29 Z" Fill="#38545C" Stroke="#203037" StrokeThickness="2.2" StrokeLineJoin="Round"/>
+     <Path Data="M 16,5 L 74,5 L 70,25 L 20,25 Z" Fill="#C4F1EF"/>
+     <Path Data="M 24,10 H 47 M 24,15 H 61 M 24,20 H 39" Stroke="#609B9E" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+     <Path x:Name="TypingCursor" Data="M 44,20 H 49" Stroke="#38545C" StrokeThickness="2.5" StrokeStartLineCap="Round" />
+     <Path Data="M 17,29 L 73,29 L 85,40 Q 87,44 80,44 H 10 Q 3,44 5,40 Z" Fill="#90B3BD" Stroke="#38545C" StrokeThickness="2.4" StrokeLineJoin="Round"/>
+     <Path Data="M 20,33 H 70 M 15,38 H 75 M 37,30 V 39 M 52,30 V 39" Stroke="#46646F" StrokeThickness="1.1" StrokeStartLineCap="Round"/>
+     <Ellipse Canvas.Left="17" Canvas.Top="29" Width="19" Height="12" Fill="#9BE5E4" Stroke="#38545C" StrokeThickness="1.8">
+       <Ellipse.RenderTransform><TranslateTransform x:Name="TypePawL"/></Ellipse.RenderTransform>
+     </Ellipse>
+     <Ellipse Canvas.Left="53" Canvas.Top="29" Width="19" Height="12" Fill="#9BE5E4" Stroke="#38545C" StrokeThickness="1.8">
+       <Ellipse.RenderTransform><TranslateTransform x:Name="TypePawR"/></Ellipse.RenderTransform>
+     </Ellipse>
+   </Canvas>
+   <Canvas x:Name="ReadingScene" Canvas.Left="40" Canvas.Top="131" Width="94" Height="44" Visibility="Collapsed" IsHitTestVisible="False">
+     <Path Data="M 46,8 Q 24,-1 4,6 L 6,34 Q 26,30 46,39 Q 66,30 88,34 L 90,6 Q 67,-1 46,8 Z" Fill="#FFF1DC" Stroke="#38545C" StrokeThickness="2.3" StrokeLineJoin="Round"/>
+     <Path Data="M 46,8 V 38 M 12,12 Q 26,9 39,16 M 12,19 Q 27,16 39,23 M 54,16 Q 67,9 82,12 M 54,23 Q 67,16 82,19" Stroke="#A69278" StrokeThickness="1.5" StrokeStartLineCap="Round"/>
+     <Path x:Name="BookPage" Data="M 46,9 Q 60,5 78,9 L 77,30 Q 60,29 46,37 Z" Fill="#FFFAEC" Stroke="#D1BFA5" StrokeThickness="1.2" Opacity="0">
+       <Path.RenderTransform><ScaleTransform x:Name="PageTurn" CenterX="46" CenterY="23" ScaleX="1"/></Path.RenderTransform>
+     </Path>
+     <Ellipse Canvas.Left="0" Canvas.Top="25" Width="17" Height="12" Fill="#9BE5E4" Stroke="#38545C" StrokeThickness="1.8"/>
+     <Ellipse Canvas.Left="77" Canvas.Top="25" Width="17" Height="12" Fill="#9BE5E4" Stroke="#38545C" StrokeThickness="1.8"/>
+   </Canvas>
+   <Canvas x:Name="WaveScene" Canvas.Left="126" Canvas.Top="109" Width="38" Height="44" Visibility="Collapsed" IsHitTestVisible="False">
+     <Canvas.RenderTransform><RotateTransform x:Name="WaveAngle" CenterX="7" CenterY="36"/></Canvas.RenderTransform>
+     <Path Data="M 5,36 Q 10,23 17,15 L 18,8 Q 21,1 25,6 L 28,12 Q 35,8 35,15 L 30,25 Q 22,32 14,39 Z" Fill="#9BE5E4" Stroke="#38545C" StrokeThickness="2.5" StrokeLineJoin="Round"/>
+     <Ellipse Canvas.Left="20" Canvas.Top="15" Width="9" Height="7" Fill="#F4B3BB"/>
+   </Canvas>
    <TextBlock x:Name="SleepText" Canvas.Left="142" Canvas.Top="13" Foreground="#38545C" FontSize="18" FontWeight="Bold" Text="zZ" Opacity="0" IsHitTestVisible="False"/>
    <TextBlock x:Name="Heart2" Canvas.Left="12" Canvas.Top="13" Foreground="#F7A0AE" FontSize="15" FontWeight="Bold" Text="&#x2665;" Opacity="0" IsHitTestVisible="False"/>
    <TextBlock x:Name="Heart" Canvas.Left="145" Canvas.Top="2" Foreground="#F7A0AE" FontSize="20" FontWeight="Bold" Text="&#x2665;" Opacity="0" IsHitTestVisible="False"/>
@@ -147,12 +176,13 @@ public static class CatNative {
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $script:window = [Windows.Markup.XamlReader]::Load($reader)
 $reader.Close()
-foreach ($name in @('Cat','Bob','Squash','BodyAngle','HeadAngle','EarL','EarR','LeftLeg','RightLeg','TailAngle','EyeScale','EyeLook','AngryBrows','Frown','Surprise','Eyes','HappyEyes','SleepEyes','Smile','Grin','Tongue','Yawn','BlushL','BlushR','Heart','Heart2','SleepText','ContextBubble','ContextText')) {
+foreach ($name in @('Cat','Bob','Squash','BodyAngle','HeadAngle','EarL','EarR','LeftLeg','RightLeg','TailAngle','EyeScale','EyeLook','AngryBrows','Frown','Surprise','Eyes','HappyEyes','SleepEyes','Smile','Grin','Tongue','Yawn','BlushL','BlushR','Heart','Heart2','SleepText','ContextBubble','ContextText','TypingScene','TypingCursor','TypePawL','TypePawR','ReadingScene','BookPage','PageTurn','WaveScene','WaveAngle')) {
     $node = $script:window.FindName($name)
     if ($null -eq $node) { throw "Missing character element: $name" }
     Set-Variable -Name $name -Value $node -Scope Script
 }
 $script:clock = [Diagnostics.Stopwatch]::StartNew()
+$script:wallClock = [Diagnostics.Stopwatch]::StartNew()
 $script:lastTime = 0.0
 $script:nextBlink = 3.5
 $script:happyUntil = 0.0
@@ -256,6 +286,7 @@ function Start-Chase {
     $script:chaseUntil = $script:clock.Elapsed.TotalSeconds + 10
     $script:lastInteraction = $script:clock.Elapsed.TotalSeconds
     $script:roamUntil = 0
+    Clear-Phase3Visual
     Play-CatSound 'chirp' $true
 }
 function Get-ActiveScreen {
@@ -323,24 +354,30 @@ function Test-MonitorCoverage([IntPtr]$handle) {
         }
     }
     if (-not $covers) { return $false }
-    # A normal maximized captioned app on an auto-hidden taskbar display
-    # is not necessarily fullscreen. If uncertain, favour hiding unless this
-    # ordinary maximized pattern is explicit.
-    if([CatNative]::IsZoomed($handle) -and [CatNative]::HasCaption($handle) -and $w.Equals($b)) { return $false }
+    # Conservative: a full monitor surface may be a borderless game even
+    # when Windows reports it is maximized or captioned. Hide in ambiguity.
     return $true
 }
 function Test-Fullscreen {
-    if ([CatNative]::PresentationActive()) { return $true }
     $fg=[CatNative]::GetForegroundWindow()
     if (Test-MonitorCoverage $fg) {
         $script:lastFullscreenWindow=$fg
         return $true
     }
+    if ([CatNative]::PresentationActive()) { return $true }
     # Keep suppression through transient tray/menu focus while the fullscreen
     # window is still fullscreen; ordinary app focus clears this hold.
     $cls=[CatNative]::ClassName($fg)
     if($fg -eq $script:hwnd -or $fg -eq [IntPtr]::Zero -or $cls -in @('Shell_TrayWnd','Shell_SecondaryTrayWnd','#32768','NotifyIconOverflowWindow')) {
         if(Test-MonitorCoverage $script:lastFullscreenWindow){return $true}
+    }
+    # Keep a still-fullscreen surface on another monitor suppressed after
+    # Alt-Tab/focus moves to a different monitor. Restore once it minimizes
+    # or leaves fullscreen, or an ordinary app takes focus on that monitor.
+    if((Test-MonitorCoverage $script:lastFullscreenWindow) -and $fg -ne [IntPtr]::Zero) {
+        $fullDisplay=[System.Windows.Forms.Screen]::FromHandle($script:lastFullscreenWindow)
+        $focusDisplay=[System.Windows.Forms.Screen]::FromHandle($fg)
+        if($fullDisplay.DeviceName -ne $focusDisplay.DeviceName){return $true}
     }
     $script:lastFullscreenWindow=[IntPtr]::Zero
     return $false
@@ -351,13 +388,19 @@ function Update-Fullscreen([double]$now) {
         $script:fullscreenClearSince=-1
         if(-not $script:fullscreenSuppressed) {
             $script:fullscreenSuppressed=$true
+            # Freeze the behavioral clock, while detection uses wallClock.
+            $script:clock.Stop()
+            if($script:timer){$script:timer.Interval=[TimeSpan]::FromMilliseconds(100)}
             $script:drag=$false; $script:chaseUntil=0; $script:roamUntil=0
             $script:vx=0; $script:vy=0
             Stop-CatSound
             Clear-Phase3Message
+            Clear-Phase3Visual
+            $script:phase3Candidate=''; $script:phase3Category=''; $script:phase3PendingCategory=''
+            if($script:phase3Aware){$script:phase3ContextItem.Text='Activity: paused (fullscreen)'}
             $script:window.Opacity=0
             if($script:window.IsVisible){$script:window.Hide()}
-            $script:moodItem.Text='Hidden: fullscreen'
+            $script:moodItem.Text='Paused: fullscreen'
         }
         return
     }
@@ -366,6 +409,10 @@ function Update-Fullscreen([double]$now) {
         if($script:fullscreenClearSince -lt 0){$script:fullscreenClearSince=$now;return}
         if($now-$script:fullscreenClearSince -lt 0.35){return}
         $script:fullscreenSuppressed=$false
+        $script:lastTime=$script:clock.Elapsed.TotalSeconds
+        $script:clock.Start()
+        if($script:timer){$script:timer.Interval=[TimeSpan]::FromMilliseconds(25)}
+        $script:phase3NextContext=$script:clock.Elapsed.TotalSeconds+2
         $script:moodItem.Text='Mood: '+$script:mood
         if(-not $script:manualHidden){
             if(-not $script:window.IsVisible){$script:window.Show()}
@@ -380,7 +427,7 @@ function Update-Fullscreen([double]$now) {
 }
 function Show-Cat {
     $script:manualHidden=$false
-    Update-Fullscreen ($script:clock.Elapsed.TotalSeconds)
+    Update-Fullscreen ($script:wallClock.Elapsed.TotalSeconds)
     if($script:fullscreenSuppressed){return}
     if(-not $script:window.IsVisible){$script:window.Show()}
     Move-CatToScreen (Get-ActiveScreen)
@@ -393,6 +440,7 @@ function Hide-Cat {
     $script:chaseUntil=0; $script:roamUntil=0
     Stop-CatSound
     Clear-Phase3Message
+    Clear-Phase3Visual
     $script:window.Opacity=0
     $script:window.Hide()
 }
@@ -414,12 +462,13 @@ $script:window.Add_ContentRendered({
     if(-not $script:initialized){
         $script:initialized=$true
         Move-CatToScreen (Get-ActiveScreen)
-        Update-Fullscreen ($script:clock.Elapsed.TotalSeconds)
+        Update-Fullscreen ($script:wallClock.Elapsed.TotalSeconds)
         if(-not $script:fullscreenSuppressed){ Play-CatSound "greeting" }
     }
 })
 $script:Cat.Add_MouseLeftButtonDown({
     param($sender,$e)
+    Clear-Phase3Visual
     $script:dragOrigin = [System.Windows.Forms.Cursor]::Position
     $script:dragStartX = $script:posX; $script:dragStartY = $script:posY
     $script:drag = $true; $script:dragMoved = $false
@@ -441,7 +490,7 @@ $script:Cat.Add_MouseLeftButtonUp({
 })
 $script:tray = New-Object System.Windows.Forms.NotifyIcon
 $script:tray.Icon = [System.Drawing.SystemIcons]::Information
-$script:tray.Text = 'Floating Cat - Phase 3'
+$script:tray.Text = 'Floating Cat - Phase 3.1'
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $showItem = $menu.Items.Add('Show / summon cat'); $showItem.Add_Click({ Show-Cat })
 $hideItem = $menu.Items.Add('Hide cat'); $hideItem.Add_Click({ Hide-Cat })
@@ -464,7 +513,7 @@ $quietItem=$menu.Items.Add('Quiet / work mode')
 $quietItem.CheckOnClick=$true
 $quietItem.Add_CheckedChanged({
     param($sender,$e) $script:quiet=$sender.Checked
-    if ($script:quiet) { $script:chaseUntil=0; $script:roamUntil=0; if(-not $script:drag){$script:vx=0}; Stop-CatSound; Clear-Phase3Message }
+    if ($script:quiet) { $script:chaseUntil=0; $script:roamUntil=0; if(-not $script:drag){$script:vx=0}; Stop-CatSound; Clear-Phase3Message; Clear-Phase3Visual }
     $script:chaseItem.Enabled=-not $script:quiet
 })
 $muteItem=$menu.Items.Add('Mute sounds')
@@ -505,15 +554,17 @@ $script:Cat.ContextMenu=$context
 $script:timer=New-Object System.Windows.Threading.DispatcherTimer
 $script:timer.Interval=[TimeSpan]::FromMilliseconds(25)
 $script:timer.Add_Tick({
+    if ($script:hwnd -eq [IntPtr]::Zero) { return }
+    # Fullscreen detection never uses the frozen behavior clock.
+    $wall=$script:wallClock.Elapsed.TotalSeconds
+    if ($wall -ge $script:nextFullscreenCheck) { Update-Fullscreen $wall }
+    # While fullscreen: only the detection timer runs, not physics or Phase 3.
+    if ($script:fullscreenSuppressed) { return }
     $t=$script:clock.Elapsed.TotalSeconds
     $dt=Limit ($t-$script:lastTime) 0.008 0.040
     $script:lastTime=$t
-    if ($script:hwnd -eq [IntPtr]::Zero) { return }
-    # IMPORTANT: check before the hidden-window early return, including
-    # while automatically hidden, otherwise she can never auto-restore.
-    if ($t -ge $script:nextFullscreenCheck) { Update-Fullscreen $t }
     Update-Phase3 $t
-    if ($script:fullscreenSuppressed -or $script:manualHidden -or -not $script:window.IsVisible) { return }
+    if ($script:manualHidden -or -not $script:window.IsVisible) { return }
     $p=[System.Windows.Forms.Cursor]::Position
     # Monitor follow responds to changes in the foreground monitor, not manual drag position.
     if ($t -ge $script:nextMonitor) {
@@ -615,7 +666,8 @@ $script:timer.Add_Tick({
     $happy=$t -lt $script:happyUntil
     if (-not $happy) { $script:pet=Limit ($script:pet-$dt*0.5) 0 1 }
     $idle=$t-$script:lastInteraction
-    $sleep=($idle -ge 45 -and -not $script:drag -and -not $happy -and [Math]::Abs($script:vy) -lt 20)
+    $contextMode=Get-Phase3VisualMode $t
+    $sleep=($idle -ge 45 -and -not $script:drag -and -not $happy -and [Math]::Abs($script:vy) -lt 20 -and [string]::IsNullOrEmpty($contextMode))
     $yawning=($idle -ge 23 -and $idle -lt 24.5 -and -not $happy -and -not $script:drag)
     $stretch=($idle -ge 12 -and $idle -lt 13.8 -and -not $happy -and -not $script:drag)
     $air=($script:gravity -and -not $onGround -and [Math]::Abs($script:vy) -gt 80)
@@ -645,8 +697,15 @@ $script:timer.Add_Tick({
     if($happy){$headTarget+=[Math]::Sin($t*8)*3;$tailTarget+=[Math]::Sin($t*15)*20;$leftTarget+=[Math]::Sin($t*10)*5;$rightTarget-=[Math]::Sin($t*10)*5}
     if($sleep){$headTarget=12;$bodyTarget=4;$leftTarget=-6;$rightTarget=6;$tailTarget=-8}
     if($stretch){$leftTarget=-16;$rightTarget=16;$headTarget=-7;$tailTarget=18}
-    if($t -lt $script:phase3TiltUntil -and -not $sleep -and -not $happy -and -not $script:drag -and -not $air -and -not $annoyed -and -not $walking -and -not $yawning -and -not $stretch -and -not $script:quiet) {
-        $headTarget+=5*[Math]::Sin(($script:phase3TiltUntil-$t)*2.5)
+    if($happy -or $script:drag -or $air -or $annoyed -or $walking -or $yawning -or $stretch -or $script:quiet){
+        $contextMode=''
+    }
+    Set-Phase3Scene $contextMode $t
+    switch($contextMode){
+        'Typing' {$headTarget+=4+2*[Math]::Sin($t*6);$tailTarget+=5*[Math]::Sin($t*5)}
+        'Reading' {$headTarget+=5+2*[Math]::Sin($t*2)}
+        'Listening' {$headTarget+=7*[Math]::Sin($t*3);$tailTarget-=4}
+        'Wave' {$headTarget-=4*[Math]::Sin($t*4);$tailTarget+=9*[Math]::Sin($t*6)}
     }
     $script:BodyAngle.Angle=Step-Joint $script:springs.body $bodyTarget $dt 65 12 24
     $script:HeadAngle.Angle=Step-Joint $script:springs.head $headTarget $dt 85 12 22
@@ -686,6 +745,11 @@ $script:timer.Add_Tick({
         $script:Eyes.Opacity=0;$script:SleepEyes.Opacity=1
         if($sleep){$script:SleepText.Opacity=0.55+0.35*[Math]::Sin($t*2)}
         if($yawning){$script:Smile.Opacity=0;$script:Yawn.Opacity=1}
+    }
+    if($contextMode -eq 'Typing' -or $contextMode -eq 'Reading'){
+        $script:EyeLook.X=2*[Math]::Sin($t*2.5); $script:EyeLook.Y=4
+    } elseif($contextMode -eq 'Listening'){
+        $script:EyeLook.X=Limit (($p.X-($script:posX+$script:width*.5))/90) -5 5
     }
     $blink=$t-$script:nextBlink
     if($blink -ge 0 -and $blink -lt 0.23){$script:EyeScale.ScaleY=[Math]::Max(0.07,[Math]::Abs([Math]::Cos($blink/0.23*[Math]::PI)))}

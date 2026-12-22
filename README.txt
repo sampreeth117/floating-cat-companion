@@ -1,4 +1,4 @@
-FLOATING CAT - PHASE 3
+FLOATING CAT - PHASE 3.1
 Windows 10/11 | Portable | Fully offline
 
 START
@@ -33,18 +33,26 @@ PLAY
 - She can land above the taskbar or on a foreground non-maximized window.
   Gravity, window-edge landing, and active-monitor following can be toggled.
 
-PHASE 3: CONTEXT AWARENESS
-- The cat can identify broad categories of the foreground Windows application:
-  coding (VS Code, Antigravity, Cursor, etc.), browsers (including Brave),
-  office, communication, media, terminal, creative, files, desktop and gaming.
+PHASE 3.1: VISUAL CONTEXT AWARENESS
+- No text bubbles for app context. Coding tools (including Antigravity,
+  VS Code, Cursor), ChatGPT/AI desktop apps, terminals and browsers trigger
+  a little laptop with moving paws, blinking cursor and a downward gaze.
+  Office and file apps trigger a reading/page-turn pose. Communication
+  and media apps trigger an attentive head and eye movement. Desktop,
+  creative and windowed gaming categories trigger a small paw-wave.
+- Reactions occur on stable category changes (about two seconds) for five
+  seconds. A seven-second spacing prevents overly frequent reactions.
+  While already awake, an occasional repeat can occur after 25 seconds.
+  A switch may briefly rouse a sleeping cat, then she returns to her nap
+  if she has already been idle for 45 seconds. These reactions never reset
+  the petting-idle timer, add happiness or play new audio.
+- Tray > Context awareness > React to current app now previews the reaction.
   Context awareness only reads the foreground process name locally.
-  She cannot identify a web page, Odoo screen, browser tab or meeting activity.
-- A short, silent speech bubble and gentle head tilt react to category changes
-  after about two seconds. Context messages are rate-limited to once per
-  45 seconds and won't force happiness, wake her or reset the sleep timer.
-  Unknown applications are labeled Other. Classification uses a fixed list.
-- Tray > Context awareness shows the current category and lets you disable
-  app reactions independently of power alerts.
+  Browser ChatGPT tabs get the browser/laptop pose; she cannot distinguish
+  an Odoo screen, browser tab, actual code or chat content.
+- The props move within the cat's own existing window; she never sends
+  keystrokes, clicks, modifies code, reads screen content or takes focus.
+  Disable reactions separately in the Context awareness menu.
 - On battery-capable devices, she shows battery %, reacts to AC connection
   and disconnection, and reminds you to plug in at 20% or less. The initial
   low-battery alert repeats only after recovery or reconnection. Battery is
@@ -71,22 +79,31 @@ PHASE 3: REMINDERS
 FULLSCREEN PROTECTION (ALWAYS ON)
 - When the foreground window covers its entire monitor, or Windows reports
   fullscreen Direct3D/presentation mode, she automatically hides, stops
-  sound, clears any contextual/reminder bubble, and cancels chasing/wandering.
+  sound, clears reaction visuals/reminder bubbles, and cancels active
+  drag/chase/wander safely. Her behavioral clock freezes, so sleep, mood
+  progression, physics, animation, and app/power reactions are paused.
+  Only a lightweight fullscreen detection timer remains running.
+  User reminder deadlines remain wall-clock times and due reminders wait
+  until she is visible again.
 - Fullscreen video in browsers, media players, borderless games and
-  presentations should be detected using window bounds, not video pixels.
+  presentations should be detected using full monitor bounds, not video pixels.
+  Borderless games are detected even if Windows reports a maximized style.
+  A previously detected fullscreen window on a different monitor keeps
+  her paused when focus moves to another monitor.
 - Exiting fullscreen restores her after a short debounce, unless you hid
   her yourself. It does not play a greeting when restoring.
 - Normal maximized windows with a visible taskbar are not considered fullscreen.
-- An ordinary captioned maximized window on an auto-hide taskbar is excluded.
-  Unusual fullscreen apps that look identical to maximized windows may not
-  be detected; fullscreen detection is a Windows geometry/state heuristic.
-  Use Hide cat from the tray if needed.
+- A full-monitor maximized window with an auto-hidden taskbar may also
+  conservatively hide her to avoid overlapping a borderless game.
+  Fullscreen detection remains a Windows geometry/state heuristic; unusual
+  games, multiple simultaneous fullscreen apps or nonstandard overlays
+  require on-device testing. Use Hide cat from the tray if needed.
 
 SOUND AND QUIET CONTROLS
 - Sound volume: 15%, 35% (default), 65%, 100%.
 - Mute sounds: stop and disable sound only; animations keep running.
 - Quiet / work mode: mute sound and disable chase and automatic wander,
-  and context bubbles, while retaining ordinary click animations and physics.
+  and contextual animations, while retaining ordinary click animations and physics.
 - Show / summon, Hide cat, Exit are available in the tray.
   The icon may be in the Windows notification overflow (^).
 - Options are session-only; restarting restores defaults.

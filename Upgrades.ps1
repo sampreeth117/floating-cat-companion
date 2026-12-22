@@ -243,3 +243,20 @@ function Register-CatHotkey {
     if(-not [CatNative]::RegisterHotKey($script:hwnd,716,0x4003,0x48)){Write-Warning 'Ctrl+Alt+H is already registered.'}
 }
 
+
+function New-CatTrayIcon {
+    $bmp=[Drawing.Bitmap]::new(32,32)
+    $g=[Drawing.Graphics]::FromImage($bmp)
+    $g.SmoothingMode=[Drawing.Drawing2D.SmoothingMode]::AntiAlias
+    $fur=[Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(131,215,219))
+    $dark=[Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(56,84,92))
+    try{
+        $g.FillPolygon($fur,[Drawing.Point[]]@([Drawing.Point]::new(4,14),[Drawing.Point]::new(4,2),[Drawing.Point]::new(14,9),[Drawing.Point]::new(19,9),[Drawing.Point]::new(28,2),[Drawing.Point]::new(28,14)))
+        $g.FillEllipse($fur,2,7,28,23)
+        $g.FillEllipse($dark,8,15,5,8);$g.FillEllipse($dark,20,15,5,8)
+        $g.FillEllipse($dark,15,23,3,2)
+        $h=$bmp.GetHicon()
+        try{return ([Drawing.Icon]::FromHandle($h)).Clone()}finally{[void][CatNative]::DestroyIcon($h)}
+    }finally{$g.Dispose();$bmp.Dispose();$fur.Dispose();$dark.Dispose()}
+}
+

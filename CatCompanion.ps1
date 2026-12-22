@@ -15,6 +15,7 @@ using System.Text;
 public static class CatNative {
   [StructLayout(LayoutKind.Sequential)]
   public struct RECT { public int Left, Top, Right, Bottom; }
+  [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h);
   [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr h, int id, uint modifiers, uint key);
   [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr h, int id);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
@@ -557,7 +558,8 @@ $script:Cat.Add_MouseLeftButtonUp({
     $e.Handled=$true
 })
 $script:tray = New-Object System.Windows.Forms.NotifyIcon
-$script:tray.Icon = [System.Drawing.SystemIcons]::Information
+$script:catIcon=New-CatTrayIcon
+$script:tray.Icon = $script:catIcon
 $script:tray.Text = Get-Phase5TrayText
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $showItem = $menu.Items.Add('Show / summon cat'); $showItem.Add_Click({ Show-Cat })
@@ -873,5 +875,6 @@ $app.ShutdownMode=[System.Windows.ShutdownMode]::OnMainWindowClose
     if(Get-Command Suspend-Phase5Editor -ErrorAction SilentlyContinue){Suspend-Phase5Editor}
     foreach($player in $script:sounds.Values){try{$player.Close()}catch{}}
     if($script:tray){$script:tray.Visible=$false;$script:tray.Dispose()}
+    if($script:catIcon){$script:catIcon.Dispose()}
     $mutex.ReleaseMutex();$mutex.Dispose()
 }

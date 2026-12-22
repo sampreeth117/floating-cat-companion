@@ -806,6 +806,10 @@ $script:timer.Add_Tick({
     $groom=($idle -ge 30 -and $idle -lt 35 -and -not $happy -and -not $script:drag -and -not $startled -and -not $script:quiet -and -not $contextMode)
     $script:GroomPaw.Visibility=if($groom){'Visible'}else{'Collapsed'}
     if($groom){$script:GroomAngle.Angle=-30+25*[Math]::Sin($t*8);$script:Tongue.Opacity=[Math]::Max(0,[Math]::Sin($t*8));$script:HeadAngle.Angle=8+6*[Math]::Sin($t*8)}
+    if(-not $happy -and -not $script:drag -and -not $startled -and -not $walking -and -not $contextMode -and -not $groom){
+        if($sleep){$script:Squash.ScaleY*=0.77;$script:Squash.ScaleX*=1.12;$script:BodyAngle.Angle=12;$script:HeadAngle.Angle=16;$script:LeftLeg.Angle=-24;$script:RightLeg.Angle=26}
+        elseif($idle -gt 7 -and -not $stretch -and -not $yawning){$script:Squash.ScaleY*=0.89;$script:LeftLeg.Angle=-16;$script:RightLeg.Angle=16}
+    }
     $blink=$t-$script:nextBlink
     if($blink -ge 0 -and $blink -lt 0.23){$script:EyeScale.ScaleY=[Math]::Max(0.07,[Math]::Abs([Math]::Cos($blink/0.23*[Math]::PI)))}
     else{$script:EyeScale.ScaleY=1;if($blink -ge 0.23){$script:nextBlink=$t+(Get-Random -Minimum 3 -Maximum 8)}}

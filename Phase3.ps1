@@ -216,7 +216,7 @@ function Add-Phase3Menu($menu) {
     $script:phase3ContextItem=$awareMenu.DropDownItems.Add('Activity: detecting')
     $script:phase3ContextItem.Enabled=$false
     $aware=$awareMenu.DropDownItems.Add('React to active apps')
-    $aware.CheckOnClick=$true; $aware.Checked=$true
+    $aware.CheckOnClick=$true; $aware.Checked=$script:phase3Aware
     $aware.Add_CheckedChanged({
         param($sender,$e)
         $script:phase3Aware=$sender.Checked
@@ -234,7 +234,7 @@ function Add-Phase3Menu($menu) {
     $script:phase3BatteryItem=$awareMenu.DropDownItems.Add('Battery: checking')
     $script:phase3BatteryItem.Enabled=$false
     $power=$awareMenu.DropDownItems.Add('Battery and power alerts')
-    $power.CheckOnClick=$true; $power.Checked=$true
+    $power.CheckOnClick=$true; $power.Checked=$script:phase3PowerAlerts
     $power.Add_CheckedChanged({
         param($sender,$e)
         $script:phase3PowerAlerts=$sender.Checked

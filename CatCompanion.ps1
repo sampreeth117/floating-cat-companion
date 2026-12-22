@@ -325,7 +325,7 @@ function Stop-CatSound {
 }
 function Play-CatSound([string]$effect,[bool]$priority=$false) {
     if ($script:fullscreenSuppressed -or $script:manualHidden -or $script:muted -or $script:quiet -or $script:volume -le 0 -or -not $script:window.IsVisible -or -not $script:sounds.ContainsKey($effect)) { return }
-    if (Test-Fullscreen) { return }
+    if ((Test-Fullscreen) -or (Test-AppExclusion)) { return }
     $now = $script:clock.Elapsed.TotalSeconds
     if (-not $priority -and $now -lt $script:nextSound) { return }
     try {
@@ -452,7 +452,7 @@ function Update-Fullscreen([double]$now) {
             # Freeze the behavioral clock, while detection uses wallClock.
             $script:clock.Stop()
             if($script:timer){$script:timer.Interval=[TimeSpan]::FromMilliseconds(100)}
-            $script:drag=$false; $script:chaseUntil=0; $script:roamUntil=0
+            $script:drag=$false; $script:chaseUntil=0; $script:roamUntil=0; Clear-UpgradeActivity
             $script:vx=0; $script:vy=0
             Stop-CatSound
             Clear-Phase3Message
@@ -500,6 +500,7 @@ function Hide-Cat {
     $script:manualHidden=$true
     $script:drag=$false
     $script:chaseUntil=0; $script:roamUntil=0
+    Clear-UpgradeActivity
     Stop-CatSound
     Clear-Phase3Message
     Clear-Phase3Visual
@@ -508,9 +509,10 @@ function Hide-Cat {
     $script:window.Hide()
 }
 function Refresh-Ledge {
-    $script:ledgeRect = $null
-    if (-not $script:ledge) { return }
+    if (-not $script:ledge) {$script:ledgeRect=$null;return}
     $fg = [CatNative]::GetForegroundWindow()
+    if([CatNative]::ClassName($fg) -in @('Shell_TrayWnd','Shell_SecondaryTrayWnd','#32768','NotifyIconOverflowWindow')){return}
+    $script:ledgeRect=$null
     if ($fg -eq [IntPtr]::Zero -or $fg -eq $script:hwnd -or [CatNative]::IsZoomed($fg) -or [CatNative]::IsIconic($fg) -or -not [CatNative]::IsWindowVisible($fg)) { return }
     $r = New-Object CatNative+RECT
     if ([CatNative]::GetWindowRect($fg,[ref]$r) -and ($r.Right-$r.Left) -gt 180 -and ($r.Bottom-$r.Top) -gt 120) { $script:ledgeRect = $r }
@@ -540,6 +542,7 @@ $script:window.Add_ContentRendered({
 $script:Cat.Add_MouseLeftButtonDown({
     param($sender,$e)
     Clear-Phase3Visual
+    Clear-UpgradeActivity
     $script:dragOrigin = [System.Windows.Forms.Cursor]::Position
     $script:dragStartX = $script:posX; $script:dragStartY = $script:posY
     $script:drag = $true; $script:dragMoved = $false
@@ -588,7 +591,7 @@ $quietItem=$menu.Items.Add('Quiet / work mode')
 $quietItem.CheckOnClick=$true;$quietItem.Checked=$script:quiet;$script:chaseItem.Enabled=-not $script:quiet
 $quietItem.Add_CheckedChanged({
     param($sender,$e) $script:quiet=$sender.Checked
-    if ($script:quiet) { $script:chaseUntil=0; $script:roamUntil=0; if(-not $script:drag){$script:vx=0}; Stop-CatSound; Clear-Phase3Message; Clear-Phase3Visual }
+    if ($script:quiet) { Clear-UpgradeActivity; $script:chaseUntil=0; $script:roamUntil=0; if(-not $script:drag){$script:vx=0}; Stop-CatSound; Clear-Phase3Message; Clear-Phase3Visual }
     $script:chaseItem.Enabled=-not $script:quiet
 })
 $muteItem=$menu.Items.Add('Mute sounds')
@@ -862,6 +865,13 @@ $script:timer.Add_Tick({
         $script:Cat.Opacity=0.78;$script:Squash.ScaleY*=0.67;$script:HeadAngle.Angle=if($script:posX -lt $area.Left+16){12}else{-12}
     }else{$script:Cat.Opacity=1}
     $script:BasketScene.Visibility=if($sleep -and $script:basket -ne 'None'){'Visible'}else{'Collapsed'}
+    if($script:toyMode -and -not $happy -and -not $sleep -and -not $script:drag){
+        $script:EyeLook.X=Limit (([Windows.Controls.Canvas]::GetLeft($script:ToyScene)-110)/15) -5 5
+        $script:EyeLook.Y=3
+        $script:TailAngle.Angle=12*[Math]::Sin($t*8)
+        if($script:toyMode -eq 'Treat'){$script:Tongue.Opacity=[Math]::Max(0,[Math]::Sin($t*10))}
+        else{$script:Bob.Y=-5*[Math]::Abs([Math]::Sin($t*7));$script:LeftLeg.Angle=12*[Math]::Sin($t*7)}
+    }
     Update-CustomAnimation $t
     $blink=$t-$script:nextBlink
     if($blink -ge 0 -and $blink -lt 0.23){$script:EyeScale.ScaleY=[Math]::Max(0.07,[Math]::Abs([Math]::Cos($blink/0.23*[Math]::PI)))}
@@ -876,7 +886,7 @@ $app.ShutdownMode=[System.Windows.ShutdownMode]::OnMainWindowClose
     Write-Error $_
 } finally {
     if($script:initialized -and (Get-Command Save-CompanionSettings -ErrorAction SilentlyContinue)){Save-CompanionSettings}
-    if($script:hwnd -ne [IntPtr]::Zero){[void][CatNative]::UnregisterHotKey($script:hwnd,716)}
+    if($script:hwnd -ne [IntPtr]::Zero -and $CompanionId -eq 1){try{[void][CatNative]::UnregisterHotKey($script:hwnd,716)}catch{}}
     if($script:timer){$script:timer.Stop()}
     if(Get-Command Suspend-Phase5Editor -ErrorAction SilentlyContinue){Suspend-Phase5Editor}
     foreach($player in $script:sounds.Values){try{$player.Close()}catch{}}

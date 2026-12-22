@@ -6,8 +6,8 @@ $script:GroomAngle=$script:window.FindName('GroomAngle')
 $script:climbUntil=0.0
 function Start-Climb {
     if($script:quiet -or (Test-Fullscreen) -or $script:fullscreenSuppressed -or -not $script:window.IsVisible){return}
-    Refresh-Ledge
     if($null -eq $script:ledgeRect){return}
+    $script:toyMode='';$script:toyUntil=0;$script:animationUntil=0
     $script:climbUntil=$script:clock.Elapsed.TotalSeconds+12
     $script:lastInteraction=$script:clock.Elapsed.TotalSeconds
     Clear-Phase3Visual
@@ -16,7 +16,7 @@ function Update-Climb($t,$dt,$area){
     if($t -ge $script:climbUntil -or $script:drag -or $script:quiet -or $null -eq $script:ledgeRect){$script:climbUntil=0;return}
     $r=$script:ledgeRect
     if($r.Top -lt $area.Top+$script:foot -or $r.Top -gt $area.Bottom){$script:climbUntil=0;return}
-    $x=Limit ($r.Left-$script:width*.52+12) $area.Left ($area.Right-$script:width)
+    $x=Limit ($r.Left-$script:width*.52+12) $area.Left ([Math]::Max($area.Left,$area.Right-$script:width))
     $y=$r.Top-$script:foot
     if([Math]::Abs($script:posX-$x) -gt 8){$script:posX+=Limit ($x-$script:posX) (-200*$dt) (200*$dt)}
     else{$script:posX=$x;$script:posY+=Limit ($y-$script:posY) (-260*$dt) (260*$dt)}
@@ -44,12 +44,13 @@ $script:nextHunt=18.0
 function Start-Toy([string]$mode,[bool]$automatic=$false) {
     if($script:quiet -or (Test-Fullscreen) -or $script:fullscreenSuppressed -or -not $script:window.IsVisible){return}
     $t=$script:clock.Elapsed.TotalSeconds
+    $script:climbUntil=0;$script:animationUntil=0
     $script:toyMode=$mode;$script:toyStart=$t;$script:toyUntil=$t+8
     if(-not $automatic){$script:lastInteraction=$t; Play-CatSound 'chirp'}
     $script:chaseUntil=0;$script:roamUntil=0;Clear-Phase3Visual
 }
 function Update-Toy($t,$dt,$area,$p){
-    if($script:toyMode -eq '' -and $t -ge $script:nextHunt -and $t-$script:lastInteraction -lt 35 -and $t-$script:lastInteraction -gt 15 -and -not $script:drag){
+    if(-not $script:quiet -and $script:climbUntil -le $t -and $script:toyMode -eq '' -and $t -ge $script:nextHunt -and $t-$script:lastInteraction -lt 35 -and $t-$script:lastInteraction -gt 15 -and -not $script:drag){
         $script:nextHunt=$t+45;Start-Toy 'Butterfly' $true
     }
     $active=$script:toyMode -ne '' -and $t -lt $script:toyUntil -and -not $script:drag -and -not $script:quiet -and $t-$script:lastInteraction -lt 45
@@ -66,13 +67,13 @@ function Update-Toy($t,$dt,$area,$p){
         'Butterfly'{$x+=14*[Math]::Sin($elapsed*3);$y=78+24*[Math]::Sin($elapsed*5)}
         'Ball'{$x+=10*[Math]::Sin($elapsed*3);$y=145-40*[Math]::Abs([Math]::Sin($elapsed*4))*[Math]::Exp(-$elapsed*.25)}
         'Mouse'{$x+=12*[Math]::Sin($elapsed*5);$y=150-5*[Math]::Abs([Math]::Sin($elapsed*6))}
-        'Treat'{$x=103;$y=150-$elapsed*4;if($elapsed -gt 3){$script:toyUntil=$t;React-Cat}}
+        'Treat'{$x=103;$y=150-$elapsed*4;if($elapsed -gt 3){$script:toyUntil=$t;Add-FriendshipPoint}}
         'Laser'{$x=Limit (($p.X-$script:posX)*220/$script:width) 8 182;$y=Limit (($p.Y-$script:posY)*232/$script:height) 20 180;$direction=[Math]::Sign($p.X-$script:posX-$script:width/2)}
     }
     [Windows.Controls.Canvas]::SetLeft($script:ToyScene,$x)
     [Windows.Controls.Canvas]::SetTop($script:ToyScene,$y)
     if($script:toyMode -eq 'Treat'){$direction=0}
-    $script:posX=Limit ($script:posX+$direction*38*$dt) $area.Left ($area.Right-$script:width)
+    $script:posX=Limit ($script:posX+$direction*38*$dt) $area.Left ([Math]::Max($area.Left,$area.Right-$script:width))
 }
 
 
@@ -219,7 +220,9 @@ function Test-AppExclusion {
 }
 function Edit-AppExclusions {
     Add-Type -AssemblyName Microsoft.VisualBasic
-    $value=[Microsoft.VisualBasic.Interaction]::InputBox('Enter process names separated by commas (e.g. game, vlc). Leave blank to clear.','Hide in selected apps',($script:exclusions -join ', '))
+    $value=[Microsoft.VisualBasic.Interaction]::InputBox('Enter process names separated by commas (e.g. game, vlc). Enter NONE to clear; Cancel leaves it unchanged.','Hide in selected apps',($script:exclusions -join ', '))
+    if(-not $value){return}
+    if($value -eq 'NONE'){$value=''}
     $script:exclusions=@($value -split ',' | ForEach-Object {$_.Trim() -replace '\.exe$',''} | Where-Object {$_ -match '^[a-zA-Z0-9_. -]{1,64}$'} | Select-Object -Unique -First 50)
     Save-CompanionSettings
 }
@@ -273,7 +276,7 @@ function Convert-AnimationFrames([string]$source){
         $v=$line -split ','
         if($v.Count -ne 7){throw 'Each row needs time, head, body, tail, left leg, right leg, ear.'}
         $n=@(foreach($value in $v){[double]::Parse($value.Trim(),[Globalization.CultureInfo]::InvariantCulture)})
-        if($n[0] -lt 0 -or $n[0] -gt 10 -or ($frames.Count -and $n[0] -le $frames[-1][0])){throw 'Time must increase from 0 to 10 seconds.'}
+        if([double]::IsNaN($n[0]) -or [double]::IsInfinity($n[0]) -or $n[0] -lt 0 -or $n[0] -gt 10 -or ($frames.Count -and $n[0] -le $frames[-1][0])){throw 'Time must increase from 0 to 10 seconds.'}
         foreach($angle in $n[1..6]){if([double]::IsNaN($angle) -or [double]::IsInfinity($angle) -or [Math]::Abs($angle) -gt 40){throw 'Use angles between -40 and 40.'}}
         $frames+=,($n)
         if($frames.Count -gt 40){throw 'Maximum 40 keyframes.'}
@@ -328,3 +331,9 @@ function Add-CompanionMenu($menu){
     [void]$menu.Items.Add($sub)
 }
 
+
+function Clear-UpgradeActivity {
+    $script:climbUntil=0.0;$script:toyUntil=0.0;$script:toyMode='';$script:animationUntil=0.0
+    if($script:ToyScene){$script:ToyScene.Visibility='Collapsed'}
+    if($script:GroomPaw){$script:GroomPaw.Visibility='Collapsed'}
+}

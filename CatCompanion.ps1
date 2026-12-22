@@ -380,6 +380,7 @@ function Move-CatToScreen($screen) {
     Send-Position
 }
 function React-Cat {
+    Add-FriendshipPoint
     $script:lastInteraction = $script:clock.Elapsed.TotalSeconds
     $alreadyHappy = $script:lastInteraction -lt $script:happyUntil
     $script:happyUntil = $script:lastInteraction + 2.8
@@ -516,6 +517,7 @@ $script:ledgeRect = $null
 . (Join-Path $PSScriptRoot 'Startup.ps1')
 . (Join-Path $PSScriptRoot 'Upgrades.ps1')
 Initialize-Phase5
+Read-CompanionSettings
 $script:window.Add_SourceInitialized({
     $script:hwnd = (New-Object System.Windows.Interop.WindowInteropHelper $script:window).Handle
     [CatNative]::NoActivate($script:hwnd)
@@ -605,6 +607,7 @@ Add-LaserMenu $menu
 Add-TreatMenu $menu
 Add-MouseToyMenu $menu
 Add-BasketMenu $menu
+Add-FriendshipMenu $menu
 Add-Phase3Menu $menu
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 $exitItem=$menu.Items.Add('Exit'); $exitItem.Add_Click({ $script:window.Close() })
@@ -856,6 +859,7 @@ $app.ShutdownMode=[System.Windows.ShutdownMode]::OnMainWindowClose
     [System.Windows.MessageBox]::Show($_.Exception.ToString(),'Floating Cat - startup error') | Out-Null
     Write-Error $_
 } finally {
+    if($script:initialized -and (Get-Command Save-CompanionSettings -ErrorAction SilentlyContinue)){Save-CompanionSettings}
     if($script:timer){$script:timer.Stop()}
     if(Get-Command Suspend-Phase5Editor -ErrorAction SilentlyContinue){Suspend-Phase5Editor}
     foreach($player in $script:sounds.Values){try{$player.Close()}catch{}}

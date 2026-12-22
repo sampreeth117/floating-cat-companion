@@ -118,3 +118,50 @@ $sub=New-Object System.Windows.Forms.ToolStripMenuItem 'Sleeping basket'
     foreach($name in @('None','Wicker','Cloud','Rose')){$i=$sub.DropDownItems.Add($name);$i.Add_Click({param($sender,$e) Select-Basket $sender.Text})}
     [void]$menu.Items.Add($sub)
 }
+
+$script:settingsPath=Join-Path $PSScriptRoot 'CompanionSettings.json'
+$script:friendship=0
+$script:scale=0.7
+$script:exclusions=@()
+$script:nextSave=0.0
+$script:savedPosition=$null
+$script:customFrames=@()
+function Read-CompanionSettings {
+    try{
+        if(-not (Test-Path -LiteralPath $script:settingsPath)){return}
+        $s=Get-Content -LiteralPath $script:settingsPath -Raw | ConvertFrom-Json
+        if($s.version -ne 1){return}
+        foreach($key in @('muted','quiet','roam','follow','gravity','ledge','phase3Aware','phase3PowerAlerts')){
+            if($s.$key -is [bool]){Set-Variable -Name $key -Scope Script -Value $s.$key}
+        }
+        if($null -ne $s.volume){$script:volume=Limit ([double]$s.volume) 0 1}
+        if($null -ne $s.friendship){$script:friendship=[int](Limit ([double]$s.friendship) 0 1000000)}
+        if($null -ne $s.x -and $null -ne $s.y){$script:savedPosition=[pscustomobject]@{X=[int]$s.x;Y=[int]$s.y}}
+    }catch{Write-Warning 'Could not read companion settings; defaults are retained.'}
+}
+function Save-CompanionSettings {
+    try{
+        $s=@{version=1;x=[int]$script:posX;y=[int]$script:posY;volume=$script:volume;friendship=$script:friendship;scale=$script:scale;basket=$script:basket;exclusions=@($script:exclusions);frames=@($script:customFrames)}
+        foreach($key in @('muted','quiet','roam','follow','gravity','ledge','phase3Aware','phase3PowerAlerts')){$s[$key]=Get-Variable -Name $key -Scope Script -ValueOnly}
+        $tmp=$script:settingsPath+'.tmp'
+        $s|ConvertTo-Json -Depth 6|Set-Content -LiteralPath $tmp -Encoding UTF8
+        if(Test-Path -LiteralPath $script:settingsPath){[IO.File]::Replace($tmp,$script:settingsPath,$null)}else{[IO.File]::Move($tmp,$script:settingsPath)}
+    }catch{Write-Warning 'Could not save companion settings.'}
+}
+function Restore-CompanionPosition {
+    if($null -eq $script:savedPosition){return}
+    $p=$script:savedPosition
+    $area=[System.Windows.Forms.Screen]::FromPoint([Drawing.Point]::new($p.X,$p.Y)).WorkingArea
+    $script:posX=Limit $p.X $area.Left ([Math]::Max($area.Left,$area.Right-$script:width))
+    $script:posY=Limit $p.Y $area.Top ([Math]::Max($area.Top,$area.Bottom-$script:foot))
+    Send-Position
+}
+function Add-FriendshipPoint {
+    $script:friendship=[Math]::Min(1000000,$script:friendship+1)
+    if($script:friendItem){$script:friendItem.Text=('Friendship: level '+(1+[Math]::Floor([Math]::Sqrt($script:friendship/5))))}
+}
+function Add-FriendshipMenu($menu){
+    $script:friendItem=$menu.Items.Add('Friendship');$script:friendItem.Enabled=$false
+    $script:friendItem.Text=('Friendship: level '+(1+[Math]::Floor([Math]::Sqrt($script:friendship/5))))
+}
+

@@ -63,6 +63,11 @@ public static class CatNative {
  <Viewbox Stretch="Uniform" StretchDirection="Both" HorizontalAlignment="Center" VerticalAlignment="Center">
  <Canvas Width="220" Height="232" ClipToBounds="False">
   
+  <Canvas x:Name="BasketScene" Visibility="Collapsed" IsHitTestVisible="False" Canvas.Left="32" Canvas.Top="119">
+    <Ellipse x:Name="BasketBase" Width="156" Height="82" Fill="#C8A47C" Stroke="#806449" StrokeThickness="3"/>
+    <Ellipse x:Name="BasketCushion" Width="132" Height="65" Canvas.Left="12" Canvas.Top="7" Fill="#F2DCC1"/>
+    <Path Data="M 4,46 Q 76,85 152,46 L 145,72 Q 76,102 11,72 Z" Fill="#C8A47C" Stroke="#806449" StrokeThickness="2.5"/>
+  </Canvas>
   <Canvas x:Name="Cat" Width="174" Height="184" Canvas.Left="23" Canvas.Top="24" Cursor="Hand">
    <Canvas.RenderTransform><TransformGroup><ScaleTransform x:Name="Squash" CenterX="88" CenterY="180"/><TranslateTransform x:Name="Bob" Y="0"/></TransformGroup></Canvas.RenderTransform>
    <Canvas x:Name="Torso" Width="174" Height="184">
@@ -599,6 +604,7 @@ Add-BallMenu $menu
 Add-LaserMenu $menu
 Add-TreatMenu $menu
 Add-MouseToyMenu $menu
+Add-BasketMenu $menu
 Add-Phase3Menu $menu
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 $exitItem=$menu.Items.Add('Exit'); $exitItem.Add_Click({ $script:window.Close() })
@@ -837,6 +843,7 @@ $script:timer.Add_Tick({
     if($idle -gt 35 -and $idle -lt 39 -and -not $happy -and -not $script:drag -and -not $script:quiet -and -not $contextMode -and ($script:posX -lt $area.Left+16 -or $script:posX+$script:width -gt $area.Right-16)){
         $script:Cat.Opacity=0.78;$script:Squash.ScaleY*=0.67;$script:HeadAngle.Angle=if($script:posX -lt $area.Left+16){12}else{-12}
     }else{$script:Cat.Opacity=1}
+    $script:BasketScene.Visibility=if($sleep -and $script:basket -ne 'None'){'Visible'}else{'Collapsed'}
     $blink=$t-$script:nextBlink
     if($blink -ge 0 -and $blink -lt 0.23){$script:EyeScale.ScaleY=[Math]::Max(0.07,[Math]::Abs([Math]::Cos($blink/0.23*[Math]::PI)))}
     else{$script:EyeScale.ScaleY=1;if($blink -ge 0.23){$script:nextBlink=$t+(Get-Random -Minimum 3 -Maximum 8)}}

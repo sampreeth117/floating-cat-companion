@@ -100,3 +100,21 @@ $i=$menu.Items.Add('Feed a virtual treat');$i.Add_Click({Start-Toy 'Treat'})
 function Add-MouseToyMenu($menu) {
 $i=$menu.Items.Add('Play: toy mouse');$i.Add_Click({Start-Toy 'Mouse'})
 }
+
+$script:BasketScene=$script:window.FindName('BasketScene')
+$script:BasketBase=$script:window.FindName('BasketBase')
+$script:BasketCushion=$script:window.FindName('BasketCushion')
+$script:basket='None'
+function Select-Basket([string]$name){
+    $script:basket=$name
+    $color=switch($name){'Wicker'{'#F2DCC1'} 'Cloud'{'#B7DDEB'} 'Rose'{'#F5BCD0'} default{'#F2DCC1'}}
+    $script:BasketCushion.Fill=[Windows.Media.BrushConverter]::new().ConvertFromString($color)
+}
+
+
+
+function Add-BasketMenu($menu) {
+$sub=New-Object System.Windows.Forms.ToolStripMenuItem 'Sleeping basket'
+    foreach($name in @('None','Wicker','Cloud','Rose')){$i=$sub.DropDownItems.Add($name);$i.Add_Click({param($sender,$e) Select-Basket $sender.Text})}
+    [void]$menu.Items.Add($sub)
+}

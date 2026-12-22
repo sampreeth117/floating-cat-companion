@@ -228,3 +228,18 @@ function Edit-AppExclusions {
 function Add-ExclusionMenu($menu) {
 $i=$menu.Items.Add('Hide in selected applications...');$i.Add_Click({Edit-AppExclusions})
 }
+
+function Register-CatHotkey {
+    $script:hotkeyHook=[Windows.Interop.HwndSourceHook]{
+        param([IntPtr]$hw,[int]$msg,[IntPtr]$wp,[IntPtr]$lp,[ref]$handled)
+        if($msg -eq 0x312 -and $wp.ToInt64() -eq 716){
+            $handled.Value=$true
+            if($script:manualHidden){Show-Cat}else{Hide-Cat}
+        }
+        return [IntPtr]::Zero
+    }
+    $script:hotSource=[Windows.Interop.HwndSource]::FromHwnd($script:hwnd)
+    $script:hotSource.AddHook($script:hotkeyHook)
+    if(-not [CatNative]::RegisterHotKey($script:hwnd,716,0x4003,0x48)){Write-Warning 'Ctrl+Alt+H is already registered.'}
+}
+

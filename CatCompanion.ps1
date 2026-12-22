@@ -15,6 +15,8 @@ using System.Text;
 public static class CatNative {
   [StructLayout(LayoutKind.Sequential)]
   public struct RECT { public int Left, Top, Right, Bottom; }
+  [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr h, int id, uint modifiers, uint key);
+  [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr h, int id);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
@@ -521,6 +523,7 @@ Read-CompanionSettings
 $script:window.Add_SourceInitialized({
     $script:hwnd = (New-Object System.Windows.Interop.WindowInteropHelper $script:window).Handle
     [CatNative]::NoActivate($script:hwnd)
+    Register-CatHotkey
 })
 $script:window.Add_ContentRendered({
     if(-not $script:initialized){
@@ -865,6 +868,7 @@ $app.ShutdownMode=[System.Windows.ShutdownMode]::OnMainWindowClose
     Write-Error $_
 } finally {
     if($script:initialized -and (Get-Command Save-CompanionSettings -ErrorAction SilentlyContinue)){Save-CompanionSettings}
+    if($script:hwnd -ne [IntPtr]::Zero){[void][CatNative]::UnregisterHotKey($script:hwnd,716)}
     if($script:timer){$script:timer.Stop()}
     if(Get-Command Suspend-Phase5Editor -ErrorAction SilentlyContinue){Suspend-Phase5Editor}
     foreach($player in $script:sounds.Values){try{$player.Close()}catch{}}

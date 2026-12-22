@@ -1,45 +1,60 @@
-FLOATING CAT - PHASE 1.1.1
-Windows 10 / 11 | Offline | No installation
+FLOATING CAT - PHASE 2
+Windows 10/11 | Portable | Fully offline
 
-GET STARTED
-1. Exit Phase 1 using its system tray menu (both versions share the
-   same single-instance lock).
-2. Extract this ZIP into a NEW folder, keeping the previous version
-   if you want to roll back.
-3. Double-click Start-Cat.cmd. The PowerShell window starts minimized.
+START
+1. Exit any earlier Floating Cat version using its notification-area icon.
+2. Extract the entire ZIP into a new folder. Do not move the Sounds folder.
+3. Double-click Start-Cat.cmd. Its PowerShell console stays minimized.
+
+INTERACTIONS
+- LEFT CLICK: a happy smile, blush, hearts and meow. Repeated clicks add
+  happiness and may trigger purring (audio is rate-limited).
+- HOVER: no petting, happiness or audio.
+- DRAG: she dangles with spring-joint ragdoll movement and a pickup sound;
+  dropping her enables gravity, bounce, and a soft sound on larger impacts.
+- Shaking back and forth repeatedly may make her annoyed briefly, with
+  frowning eyes, tail agitation and a grumbly sound. Click to cheer her up.
+- 12 seconds of no interaction with her: stretch.
+- 23 seconds: yawn.
+- 45 seconds: sleep. A quiet snore plays when falling asleep and periodically
+  afterward; mute sounds or use Quiet / work mode if preferred.
+- Her moods are shown in the system tray menu: Calm, Happy, Playful,
+  Startled, Annoyed, Sleepy, or Sleeping.
 
 PLAY
-- Click: happy closed eyes, a broad smiling mouth, blush, bobbing and hearts.
-- Only a completed left click makes her happy. Repeated clicks build up
-  happiness. Hovering or moving the cursor over her has no effect.
-  Dragging and releasing do not count as petting.
-- Hold the left button and drag. The head, body, legs and tail flex on
-  separate spring-damped joints; release to drop or toss it.
-- It falls under gravity, bounces, settles and squishes on impact.
-- The working-area bottom is the floor (typically above the taskbar).
-  It can also land on the top edge of the active non-maximized window.
-- Without interaction with the cat: stretch after 12 seconds, yawn after
-  23 seconds, sleep after 45 seconds. Click to wake.
-- Blink, ear twitches, gentle breathing and tail motion run during idle.
+- Right-click the cat or its tray icon, select Play: chase cursor. She runs
+  toward the pointer horizontally for 10 seconds, leaving a safety gap.
+  This is a deliberate game and does not count as a happy pet reaction.
+- Wander while awake (tray option, OFF by default): occasional short walk
+  on the current display while awake. It never delays the 45-second nap.
+- She can land above the taskbar or on a foreground non-maximized window.
+  Gravity, window-edge landing, and active-monitor following can be toggled.
 
-CONTROLS
-Use the tray icon (possibly behind the Windows notification overflow arrow):
-  Show / summon, Hide, Follow active monitor,
-  Gravity and ragdoll physics, Land on active window, Exit.
-  Disable gravity to leave the cat floating exactly where released.
-  Disable landing on active window to use the working-area floor only.
-Right-click the cat for quick actions.
+SOUND AND QUIET CONTROLS
+- Sound volume: 15%, 35% (default), 65%, 100%.
+- Mute sounds: stop and disable sound only; animations keep running.
+- Quiet / work mode: mute sound and disable chase and automatic wander,
+  while retaining ordinary click animations and physics.
+- Show / summon, Hide cat, Exit are available in the tray.
+  The icon may be in the Windows notification overflow (^).
+- Options are session-only; restarting restores defaults.
 
-IMPLEMENTATION AND LIMITS
-This is 2D spring-joint ragdoll-style animation, not a full rigid-body
-physics engine. Landing surfaces approximate the foreground window rectangle
-and monitor working area; it does not detect all window edges or furniture.
-The app does not capture screen content, monitor typing, open network ports,
-use an API, play sounds or set itself to start automatically. Sound is planned
-for Phase 2. Sleep is based on interaction with the cat, not PC-wide inactivity.
-Windows native PowerShell 5.1 and WPF; the launcher bypasses execution policy
-only for its own PowerShell process. No system-wide policy change is made.
-The source and artwork are included. Windows runtime and mixed-DPI behavior
-still require verification on a Windows PC. Secure UAC desktop, lock screen
-and exclusive fullscreen games are not supported.
-To uninstall, exit from the tray menu and delete the extracted folder.
+SOUNDS
+Original synthesized cartoon effects, not actual cat recordings:
+meow.wav, greeting.wav, pickup.wav, purr.wav, annoyed.wav, landing.wav,
+snore.wav. These are bundled mono PCM WAV files. The offline Python sound
+generator is included for reproducibility; Python is NOT required to run
+the companion. No audio is recorded by the companion.
+
+LIMITATIONS AND PRIVACY
+No API, server, network ports, camera, microphone, clipboard, screen capture
+or key logging. Cursor coordinates, left mouse button state and foreground
+window geometry are used solely for desktop positioning and physics.
+No installation or autostart. Launcher uses execution policy Bypass only
+within its own PowerShell process. Windows PowerShell 5.1 and WPF are built
+into supported Windows versions; audio requires a functional Windows audio
+output. Mixed-DPI displays, live audio playback and Windows desktop behavior
+still need on-device testing. Ragdoll-style physics use 2D damped springs,
+not a full rigid-body engine. Window ledges approximate the active window's
+rectangle. No secure desktop/UAC, lock screen or exclusive fullscreen support.
+Exit the tray application and delete the extracted folder to uninstall.

@@ -1,4 +1,4 @@
-# Phase 1.1.1 - native Windows desktop companion. No networking or installation.
+# Phase 2 - native Windows desktop companion. No networking or installation.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms, System.Drawing
 $mutex = New-Object System.Threading.Mutex($false, 'Local\SamFloatingCatPhase1')
@@ -6,6 +6,7 @@ try { $owned = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexExcepti
 if (-not $owned) { $mutex.Dispose(); exit }
 $script:tray = $null
 $script:timer = $null
+$script:sounds = @{}
 try {
 Add-Type -TypeDefinition @"
 using System;
@@ -83,7 +84,7 @@ public static class CatNative {
     <Path Data="M 49,79 Q 63,90 78,79 M 106,79 Q 120,90 135,79" Stroke="#203037" StrokeThickness="3.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
    </Canvas>
    <Canvas x:Name="Eyes" Width="174" Height="184" RenderTransformOrigin="0.5,0.423">
-    <Canvas.RenderTransform><ScaleTransform x:Name="EyeScale" ScaleX="1" ScaleY="1"/></Canvas.RenderTransform>
+    <Canvas.RenderTransform><TransformGroup><ScaleTransform x:Name="EyeScale" ScaleX="1" ScaleY="1"/><TranslateTransform x:Name="EyeLook" X="0" Y="0"/></TransformGroup></Canvas.RenderTransform>
     <Ellipse Canvas.Left="48" Canvas.Top="55" Width="31" Height="45" Fill="#203037" Stroke="#405A62" StrokeThickness="1.7"/>
     <Ellipse Canvas.Left="105" Canvas.Top="55" Width="31" Height="45" Fill="#203037" Stroke="#405A62" StrokeThickness="1.7"/>
     <Ellipse Canvas.Left="55" Canvas.Top="62" Width="8" Height="23" Fill="#E0FAFA" Opacity="0.9" RenderTransformOrigin="0.5,0.5"><Ellipse.RenderTransform><RotateTransform Angle="10"/></Ellipse.RenderTransform></Ellipse>
@@ -91,6 +92,9 @@ public static class CatNative {
     <Ellipse Canvas.Left="64" Canvas.Top="89" Width="4" Height="5" Fill="#8AD4D9" Opacity="0.6"/>
     <Ellipse Canvas.Left="121" Canvas.Top="89" Width="4" Height="5" Fill="#8AD4D9" Opacity="0.6"/>
    </Canvas>
+   <Path x:Name="AngryBrows" Data="M 48,51 L 77,58 M 106,58 L 135,51" Stroke="#38545C" StrokeThickness="4.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0" IsHitTestVisible="False"/>
+   <Path x:Name="Frown" Data="M 80,110 Q 90,100 100,110" Stroke="#38545C" StrokeThickness="2.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0" IsHitTestVisible="False"/>
+   <Ellipse x:Name="Surprise" Canvas.Left="84" Canvas.Top="101" Width="12" Height="13" Fill="#38545C" Opacity="0" IsHitTestVisible="False"/>
    <Ellipse Canvas.Left="87" Canvas.Top="94" Width="6" Height="5" Fill="#38545C"/>
    <Path x:Name="Smile" Data="M 80,103 Q 85,111 90,103 Q 95,111 100,103" Stroke="#38545C" StrokeThickness="2.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
    <Path x:Name="Grin" Data="M 78,103 Q 85,111 90,103 Q 95,111 102,103 Q 99,118 90,118 Q 81,118 78,103 Z" Fill="#38545C" Stroke="#38545C" StrokeThickness="1.4" Opacity="0"/>
@@ -109,7 +113,7 @@ public static class CatNative {
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $script:window = [Windows.Markup.XamlReader]::Load($reader)
 $reader.Close()
-foreach ($name in @('Cat','Bob','Squash','BodyAngle','HeadAngle','EarL','EarR','LeftLeg','RightLeg','TailAngle','EyeScale','Eyes','HappyEyes','SleepEyes','Smile','Grin','Tongue','Yawn','BlushL','BlushR','Heart','Heart2','SleepText')) {
+foreach ($name in @('Cat','Bob','Squash','BodyAngle','HeadAngle','EarL','EarR','LeftLeg','RightLeg','TailAngle','EyeScale','EyeLook','AngryBrows','Frown','Surprise','Eyes','HappyEyes','SleepEyes','Smile','Grin','Tongue','Yawn','BlushL','BlushR','Heart','Heart2','SleepText')) {
     $node = $script:window.FindName($name)
     if ($null -eq $node) { throw "Missing character element: $name" }
     Set-Variable -Name $name -Value $node -Scope Script
@@ -133,6 +137,22 @@ $script:posX = 0.0; $script:posY = 0.0
 $script:vx = 0.0; $script:vy = 0.0
 $script:width = 220; $script:height = 232; $script:foot = 206.0
 $script:landImpact = 0.0
+$script:volume = 0.35
+$script:muted = $false
+$script:quiet = $false
+$script:roam = $false
+$script:chaseUntil = 0.0
+$script:roamUntil = 0.0
+$script:nextRoam = 16.0
+$script:roamDir = -1
+$script:shake = 0.0
+$script:shakeSign = 0
+$script:annoyedUntil = 0.0
+$script:wasSleeping = $false
+$script:nextSnore = 0.0
+$script:mood = 'Calm'
+$script:nextSound = 0.0
+$script:activeSound = $null
 $script:lastSentX = -999999; $script:lastSentY = -999999
 $script:springs = @{
   body=@{a=0.0;v=0.0}; head=@{a=0.0;v=0.0}; left=@{a=0.0;v=0.0}
@@ -145,6 +165,46 @@ function Step-Joint($joint,[double]$target,[double]$dt,[double]$stiff,[double]$d
     $joint.v += (($target - $joint.a) * $stiff - $joint.v * $damp) * $dt
     $joint.a = Limit ($joint.a + $joint.v * $dt) (-$max) $max
     return [double]$joint.a
+}
+# Preload only the bundled, original WAV files. A missing audio device/file
+# must never prevent the companion from running.
+foreach ($effect in @('meow','greeting','pickup','annoyed','purr','landing','snore')) {
+    try {
+        $file = Join-Path $PSScriptRoot ("Sounds/" + $effect + ".wav")
+        if (Test-Path -LiteralPath $file) {
+            $player = New-Object System.Windows.Media.MediaPlayer
+            $player.Volume = $script:volume
+            $player.Open([System.Uri]::new([System.IO.Path]::GetFullPath($file)))
+            $script:sounds[$effect] = $player
+        }
+    } catch { Write-Warning ("Audio unavailable: " + $effect) }
+}
+function Stop-CatSound {
+    if ($null -ne $script:activeSound) {
+        try { $script:activeSound.Stop() } catch {}
+        $script:activeSound = $null
+    }
+}
+function Play-CatSound([string]$effect,[bool]$priority=$false) {
+    if ($script:muted -or $script:quiet -or $script:volume -le 0 -or -not $script:window.IsVisible -or -not $script:sounds.ContainsKey($effect)) { return }
+    $now = $script:clock.Elapsed.TotalSeconds
+    if (-not $priority -and $now -lt $script:nextSound) { return }
+    try {
+        Stop-CatSound
+        $player = $script:sounds[$effect]
+        $player.Volume = $script:volume
+        $player.Position = [TimeSpan]::Zero
+        $player.Play()
+        $script:activeSound = $player
+        $script:nextSound = $now + 0.65
+    } catch { Write-Warning "Sound playback unavailable." }
+}
+function Start-Chase {
+    if ($script:quiet) { return }
+    if (-not $script:window.IsVisible) { $script:window.Show(); Move-CatToScreen (Get-ActiveScreen) }
+    $script:chaseUntil = $script:clock.Elapsed.TotalSeconds + 10
+    $script:lastInteraction = $script:clock.Elapsed.TotalSeconds
+    $script:roamUntil = 0
 }
 function Get-ActiveScreen {
     $foreground = [CatNative]::GetForegroundWindow()
@@ -182,15 +242,21 @@ function Move-CatToScreen($screen) {
 }
 function React-Cat {
     $script:lastInteraction = $script:clock.Elapsed.TotalSeconds
+    $alreadyHappy = $script:lastInteraction -lt $script:happyUntil
     $script:happyUntil = $script:lastInteraction + 2.8
+    $script:annoyedUntil = 0
     $script:pet = [Math]::Min(1.0,$script:pet+0.48)
+    if ($alreadyHappy) { Play-CatSound 'purr' } else { Play-CatSound 'meow' $true }
 }
 function Show-Cat {
     if (-not $script:window.IsVisible) { $script:window.Show() }
     Move-CatToScreen (Get-ActiveScreen)
+    Play-CatSound "greeting"
 }
 function Hide-Cat {
     $script:drag = $false
+    $script:chaseUntil = 0; $script:roamUntil = 0
+    Stop-CatSound
     $script:window.Hide()
 }
 function Refresh-Ledge {
@@ -206,12 +272,14 @@ $script:window.Add_SourceInitialized({
     $script:hwnd = (New-Object System.Windows.Interop.WindowInteropHelper $script:window).Handle
     [CatNative]::NoActivate($script:hwnd)
 })
-$script:window.Add_ContentRendered({ Move-CatToScreen (Get-ActiveScreen) })
+$script:window.Add_ContentRendered({ Move-CatToScreen (Get-ActiveScreen); Play-CatSound "greeting" })
 $script:Cat.Add_MouseLeftButtonDown({
     param($sender,$e)
     $script:dragOrigin = [System.Windows.Forms.Cursor]::Position
     $script:dragStartX = $script:posX; $script:dragStartY = $script:posY
     $script:drag = $true; $script:dragMoved = $false
+    $script:chaseUntil = 0; $script:roamUntil = 0
+    $script:shake = 0; $script:shakeSign = 0
     $script:vx=0.0; $script:vy=0.0
     $script:lastInteraction = $script:clock.Elapsed.TotalSeconds
     $e.Handled = $true
@@ -228,7 +296,7 @@ $script:Cat.Add_MouseLeftButtonUp({
 })
 $script:tray = New-Object System.Windows.Forms.NotifyIcon
 $script:tray.Icon = [System.Drawing.SystemIcons]::Information
-$script:tray.Text = 'Floating Cat - Phase 1.1.1'
+$script:tray.Text = 'Floating Cat - Phase 2'
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $showItem = $menu.Items.Add('Show / summon cat'); $showItem.Add_Click({ Show-Cat })
 $hideItem = $menu.Items.Add('Hide cat'); $hideItem.Add_Click({ Hide-Cat })
@@ -242,13 +310,45 @@ $ledgeItem=$menu.Items.Add('Land on active window')
 $ledgeItem.CheckOnClick=$true; $ledgeItem.Checked=$true
 $ledgeItem.Add_CheckedChanged({ param($sender,$e) $script:ledge=$sender.Checked; Refresh-Ledge })
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
+$script:moodItem=$menu.Items.Add('Mood: Calm'); $script:moodItem.Enabled=$false
+$script:chaseItem=$menu.Items.Add('Play: chase cursor for 10 seconds'); $script:chaseItem.Add_Click({ Start-Chase })
+$roamItem=$menu.Items.Add('Wander while awake')
+$roamItem.CheckOnClick=$true; $roamItem.Checked=$false
+$roamItem.Add_CheckedChanged({ param($sender,$e) $script:roam=$sender.Checked; if(-not $script:roam){$script:roamUntil=0;if(-not $script:drag){$script:vx=0}} })
+$quietItem=$menu.Items.Add('Quiet / work mode')
+$quietItem.CheckOnClick=$true
+$quietItem.Add_CheckedChanged({
+    param($sender,$e) $script:quiet=$sender.Checked
+    if ($script:quiet) { $script:chaseUntil=0; $script:roamUntil=0; if(-not $script:drag){$script:vx=0}; Stop-CatSound }
+    $script:chaseItem.Enabled=-not $script:quiet
+})
+$muteItem=$menu.Items.Add('Mute sounds')
+$muteItem.CheckOnClick=$true
+$muteItem.Add_CheckedChanged({ param($sender,$e) $script:muted=$sender.Checked; if($script:muted){Stop-CatSound} })
+$volMenu=[System.Windows.Forms.ToolStripMenuItem]::new('Sound volume')
+$script:volumeItems=@()
+foreach($percent in @(15,35,65,100)) {
+    $vi=[System.Windows.Forms.ToolStripMenuItem]::new("$percent%")
+    $vi.Tag=$percent; $vi.Checked=($percent -eq 35)
+    $vi.Add_Click({
+        param($sender,$e)
+        $script:volume=[double]$sender.Tag/100
+        foreach($option in $script:volumeItems){$option.Checked=($option -eq $sender)}
+        if($null -ne $script:activeSound){try{$script:activeSound.Volume=$script:volume}catch{}}
+    })
+    $script:volumeItems += $vi
+    [void]$volMenu.DropDownItems.Add($vi)
+}
+[void]$menu.Items.Add($volMenu)
+[void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 $exitItem=$menu.Items.Add('Exit'); $exitItem.Add_Click({ $script:window.Close() })
 $script:tray.ContextMenuStrip=$menu
 $script:tray.Add_DoubleClick({ Show-Cat }); $script:tray.Visible=$true
 $context=New-Object System.Windows.Controls.ContextMenu
-foreach ($item in @('Summon to active screen','Hide (restore from tray)','Exit')) {
+foreach ($item in @('Play: chase cursor','Summon to active screen','Hide (restore from tray)','Exit')) {
     $m=New-Object System.Windows.Controls.MenuItem; $m.Header=$item
     switch($item) {
+      'Play: chase cursor' { $m.Add_Click({ Start-Chase }) }
       'Summon to active screen' { $m.Add_Click({ Move-CatToScreen (Get-ActiveScreen) }) }
       'Hide (restore from tray)' { $m.Add_Click({ Hide-Cat }) }
       'Exit' { $m.Add_Click({ $script:window.Close() }) }
@@ -276,12 +376,24 @@ $script:timer.Add_Tick({
     }
     if ($script:drag) {
         $dx=$p.X-$script:dragOrigin.X; $dy=$p.Y-$script:dragOrigin.Y
-        if ([Math]::Abs($dx)+[Math]::Abs($dy) -gt 4) { $script:dragMoved=$true }
+        if ([Math]::Abs($dx)+[Math]::Abs($dy) -gt 4 -and -not $script:dragMoved) {
+            $script:dragMoved=$true; $script:happyUntil=0.0; $script:pet=0.0; Play-CatSound 'pickup'
+        }
         if ($script:dragMoved) {
             $nx=$script:dragStartX+$dx; $ny=$script:dragStartY+$dy
             $script:vx=0.55*$script:vx+0.45*(Limit (($nx-$script:posX)/$dt) -1600 1600)
             $script:vy=0.55*$script:vy+0.45*(Limit (($ny-$script:posY)/$dt) -1600 1600)
             $script:posX=$nx; $script:posY=$ny
+            $script:shake=[Math]::Max(0,$script:shake-$dt*2.2)
+            $sign=[Math]::Sign($script:vx)
+            if ([Math]::Abs($script:vx) -gt 380 -and $sign -ne $script:shakeSign) {
+                if($script:shakeSign -ne 0){$script:shake+=1}
+                $script:shakeSign=$sign
+            }
+            if ($script:shake -ge 2.4 -and $t -ge $script:annoyedUntil) {
+                $script:annoyedUntil=$t+2.5; $script:shake=0
+                Play-CatSound 'annoyed'
+            }
             $script:lastInteraction=$t
         }
         if ([CatNative]::GetAsyncKeyState(1) -ge 0) {
@@ -294,6 +406,27 @@ $script:timer.Add_Tick({
     $screen=[System.Windows.Forms.Screen]::FromPoint(([System.Drawing.Point]::new([int]($script:posX+$script:width/2),[int]($script:posY+$script:height/2))))
     $area=$screen.WorkingArea
     $onGround=$false
+    # Optional desktop play is bounded to the current display and never creates happiness.
+    $chasing=($t -lt $script:chaseUntil -and -not $script:quiet -and -not $script:drag)
+    $idleNow=$t-$script:lastInteraction
+    if ($script:roam -and -not $script:quiet -and $idleNow -lt 40 -and $idleNow -gt 4 -and $t -ge $script:nextRoam -and -not $script:drag -and -not $chasing) {
+        $script:roamUntil=$t+2.0
+        $script:nextRoam=$t+19
+        $script:roamDir=if($script:posX+$script:width*0.5 -gt ($area.Left+$area.Width*0.5)){-1}else{1}
+    }
+    $wandering=($script:roam -and $t -lt $script:roamUntil -and $idleNow -lt 40 -and -not $script:quiet -and -not $script:drag -and -not $chasing)
+    $walking=$false
+    if ($chasing -or $wandering) {
+        $targetVel=0.0
+        if ($chasing) {
+            $delta=$p.X-($script:posX+$script:width*.5)
+            # Keep a gap from the cursor so she does not obstruct clicks.
+            if ([Math]::Abs($delta) -gt 180) { $targetVel=Limit ($delta*1.5) -190 190 }
+        } else { $targetVel=$script:roamDir*85 }
+        $script:vx=$targetVel
+        $walking=[Math]::Abs($targetVel) -gt 10
+        if(-not $script:gravity) { $script:posX+=$targetVel*$dt }
+    }
     if (-not $script:drag -and $script:gravity) {
         $previousFoot=$script:posY+$script:foot
         $script:vy=Limit ($script:vy+1350*$dt) -1800 1800
@@ -314,6 +447,7 @@ $script:timer.Add_Tick({
             $impact=[Math]::Max(0,$script:vy)
             if ($impact -gt 115) {
                 $script:vy=-$impact*0.34
+                if($impact -gt 270){ Play-CatSound "landing" }
                 $script:landImpact=Limit ($impact/900) 0 0.23
                 $script:springs.left.v-=35; $script:springs.right.v+=35
             } else { $script:vy=0.0; $onGround=$true }
@@ -334,12 +468,21 @@ $script:timer.Add_Tick({
     $yawning=($idle -ge 23 -and $idle -lt 24.5 -and -not $happy -and -not $script:drag)
     $stretch=($idle -ge 12 -and $idle -lt 13.8 -and -not $happy -and -not $script:drag)
     $air=($script:gravity -and -not $onGround -and [Math]::Abs($script:vy) -gt 80)
+    $annoyed=($t -lt $script:annoyedUntil -and -not $happy)
+    $startled=($script:drag -and $script:dragMoved -or $air)
+    if($sleep -and -not $script:wasSleeping){Play-CatSound 'snore';$script:nextSnore=$t+22}
+    elseif($sleep -and $t -ge $script:nextSnore){Play-CatSound 'snore';$script:nextSnore=$t+22}
+    $script:wasSleeping=$sleep
+    $moodNow=if($annoyed){'Annoyed'}elseif($startled){'Startled'}elseif($happy){'Happy'}elseif($sleep){'Sleeping'}elseif($yawning){'Sleepy'}elseif($chasing -or $wandering){'Playful'}else{'Calm'}
+    if($moodNow -ne $script:mood){$script:mood=$moodNow;$script:moodItem.Text='Mood: '+$moodNow}
     $motion=0.0
     if ($script:gravity -and ($script:dragMoved -and $script:drag -or $air -or [Math]::Abs($script:vx) -gt 20)) { $motion=Limit (-$script:vx/55) -25 25 }
     $headTarget=$motion*0.65; $bodyTarget=$motion*0.7
     $leftTarget=-$motion*0.8; $rightTarget=-$motion*1.05
     $tailTarget=[Math]::Sin($t*2.3)*6-$motion*1.5
     if($air){$leftTarget-=8;$rightTarget+=8}
+    if($walking){$leftTarget+=[Math]::Sin($t*15)*20;$rightTarget-=[Math]::Sin($t*15)*20;$headTarget+=[Math]::Sin($t*15)*2}
+    if($annoyed){$tailTarget+=[Math]::Sin($t*20)*28;$headTarget-=5}
     if($happy){$headTarget+=[Math]::Sin($t*8)*3;$tailTarget+=[Math]::Sin($t*15)*20;$leftTarget+=[Math]::Sin($t*10)*5;$rightTarget-=[Math]::Sin($t*10)*5}
     if($sleep){$headTarget=12;$bodyTarget=4;$leftTarget=-6;$rightTarget=6;$tailTarget=-8}
     if($stretch){$leftTarget=-16;$rightTarget=16;$headTarget=-7;$tailTarget=18}
@@ -360,15 +503,23 @@ $script:timer.Add_Tick({
     $script:Bob.Y=0
     if($happy -and -not $script:drag){$script:Bob.Y=-[Math]::Abs([Math]::Sin($t*9))*((3+7*$script:pet))}
     $script:Eyes.Opacity=1; $script:HappyEyes.Opacity=0; $script:SleepEyes.Opacity=0
+    $script:AngryBrows.Opacity=0; $script:Frown.Opacity=0; $script:Surprise.Opacity=0
+    $script:EyeLook.X=0; $script:EyeLook.Y=0
     $script:Smile.Opacity=1; $script:Grin.Opacity=0; $script:Tongue.Opacity=0; $script:Yawn.Opacity=0
     $script:Heart.Opacity=0; $script:Heart2.Opacity=0; $script:SleepText.Opacity=0
     $script:BlushL.Opacity=0; $script:BlushR.Opacity=0
-    if($happy){
+    if($annoyed){
+        $script:AngryBrows.Opacity=1; $script:Frown.Opacity=1; $script:Smile.Opacity=0
+    } elseif($startled){
+        $script:Smile.Opacity=0; $script:Surprise.Opacity=1
+    } elseif($happy){
         $script:Eyes.Opacity=0;$script:HappyEyes.Opacity=1
         $script:Smile.Opacity=0;$script:Grin.Opacity=1;$script:Tongue.Opacity=1
         $fade=Limit (($script:happyUntil-$t)*2) 0 1
         $script:Heart.Opacity=$fade; $script:Heart2.Opacity=$fade*$script:pet
         $script:BlushL.Opacity=0.45+0.4*$script:pet; $script:BlushR.Opacity=$script:BlushL.Opacity
+    } elseif($chasing -or $wandering) {
+        $script:EyeLook.X=Limit (($p.X-($script:posX+$script:width*.5))/90) -5 5
     } elseif($sleep -or $yawning) {
         $script:Eyes.Opacity=0;$script:SleepEyes.Opacity=1
         if($sleep){$script:SleepText.Opacity=0.55+0.35*[Math]::Sin($t*2)}
@@ -387,6 +538,7 @@ $app.ShutdownMode=[System.Windows.ShutdownMode]::OnMainWindowClose
     Write-Error $_
 } finally {
     if($script:timer){$script:timer.Stop()}
+    foreach($player in $script:sounds.Values){try{$player.Close()}catch{}}
     if($script:tray){$script:tray.Visible=$false;$script:tray.Dispose()}
     $mutex.ReleaseMutex();$mutex.Dispose()
 }

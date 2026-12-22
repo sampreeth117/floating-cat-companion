@@ -562,13 +562,13 @@ $hideItem = $menu.Items.Add('Hide cat'); $hideItem.Add_Click({ Hide-Cat })
 $customizeItem=$menu.Items.Add('Customize character...'); $customizeItem.Add_Click({ Open-Phase5Editor })
 Add-CatStartupMenu $menu
 $followItem = $menu.Items.Add('Follow active monitor')
-$followItem.CheckOnClick=$true; $followItem.Checked=$true
+$followItem.CheckOnClick=$true; $followItem.Checked=$script:follow
 $followItem.Add_CheckedChanged({ param($sender,$e) $script:follow=$sender.Checked; if($script:follow -and $script:window.IsVisible){Move-CatToScreen (Get-ActiveScreen)} })
 $gravityItem=$menu.Items.Add('Gravity and ragdoll physics')
-$gravityItem.CheckOnClick=$true; $gravityItem.Checked=$true
+$gravityItem.CheckOnClick=$true; $gravityItem.Checked=$script:gravity
 $gravityItem.Add_CheckedChanged({ param($sender,$e) $script:gravity=$sender.Checked; $script:vx=0.0; $script:vy=0.0 })
 $ledgeItem=$menu.Items.Add('Land on active window')
-$ledgeItem.CheckOnClick=$true; $ledgeItem.Checked=$true
+$ledgeItem.CheckOnClick=$true; $ledgeItem.Checked=$script:ledge
 $ledgeItem.Add_CheckedChanged({ param($sender,$e) $script:ledge=$sender.Checked; Refresh-Ledge })
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 $script:moodItem=$menu.Items.Add('Mood: Calm'); $script:moodItem.Enabled=$false
@@ -577,20 +577,20 @@ $roamItem=$menu.Items.Add('Wander while awake')
 $roamItem.CheckOnClick=$true; $roamItem.Checked=$script:roam
 $roamItem.Add_CheckedChanged({ param($sender,$e) $script:roam=$sender.Checked; if(-not $script:roam){$script:roamUntil=0;if(-not $script:drag){$script:vx=0}} })
 $quietItem=$menu.Items.Add('Quiet / work mode')
-$quietItem.CheckOnClick=$true
+$quietItem.CheckOnClick=$true;$quietItem.Checked=$script:quiet;$script:chaseItem.Enabled=-not $script:quiet
 $quietItem.Add_CheckedChanged({
     param($sender,$e) $script:quiet=$sender.Checked
     if ($script:quiet) { $script:chaseUntil=0; $script:roamUntil=0; if(-not $script:drag){$script:vx=0}; Stop-CatSound; Clear-Phase3Message; Clear-Phase3Visual }
     $script:chaseItem.Enabled=-not $script:quiet
 })
 $muteItem=$menu.Items.Add('Mute sounds')
-$muteItem.CheckOnClick=$true
+$muteItem.CheckOnClick=$true;$muteItem.Checked=$script:muted
 $muteItem.Add_CheckedChanged({ param($sender,$e) $script:muted=$sender.Checked; if($script:muted){Stop-CatSound} })
 $volMenu=[System.Windows.Forms.ToolStripMenuItem]::new('Sound volume')
 $script:volumeItems=@()
 foreach($percent in @(15,35,65,100)) {
     $vi=[System.Windows.Forms.ToolStripMenuItem]::new("$percent%")
-    $vi.Tag=$percent; $vi.Checked=($percent -eq 35)
+    $vi.Tag=$percent; $vi.Checked=($percent -eq [int]($script:volume*100))
     $vi.Add_Click({
         param($sender,$e)
         $script:volume=[double]$sender.Tag/100

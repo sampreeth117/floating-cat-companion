@@ -1,0 +1,17 @@
+WINDOWS ACCEPTANCE CHECKS (run on your PC)
+[ ] Launch with a regular browser window, cat appears.
+[ ] Maximize the browser with taskbar visible, cat remains.
+[ ] Enter a YouTube/video fullscreen mode, cat vanishes and becomes silent.
+[ ] Exit video fullscreen, cat returns without a greeting.
+[ ] Repeat using F11 browser fullscreen.
+[ ] Repeat using a media player and, if available, a borderless/fullscreen game.
+[ ] Play a video with black letterbox bars: cat stays hidden over the whole video.
+[ ] Hide cat manually, enter/exit fullscreen: cat stays hidden.
+[ ] With video fullscreen, select Show from tray: cat stays hidden until exit.
+[ ] Test fullscreen on secondary monitor if applicable.
+[ ] Click: real meow; repeated clicks: purring. Hover: no sound or happiness.
+[ ] Drag and drop: natural vocal reactions; shake: growling.
+[ ] At 45 seconds idle: nap and quiet real snore; mute stops audio.
+[ ] After exit from fullscreen, click-only happiness and ragdoll still work.
+
+Geometry/state checks are heuristics, not native Windows runtime tests.

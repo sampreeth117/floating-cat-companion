@@ -1,0 +1,43 @@
+REAL CAT RECORDINGS - Floating Cat 2.1
+
+All recordings are sourced from Wikimedia Commons. All included WAVs were
+converted to mono 24 kHz PCM, trimmed where appropriate, DC-adjusted,
+given short fades and peak-level adjusted. No pitch synthesis was used.
+Each adapted sound remains available under its source license.
+
+meow.wav
+"Maullido de gata hembra joven.ogg" - George Miquilena.
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+https://commons.wikimedia.org/wiki/File:Maullido_de_gata_hembra_joven.ogg
+
+greeting.wav
+"Felis silvestris catus.ogg" - Jeanot.
+CC BY-SA 2.5: https://creativecommons.org/licenses/by-sa/2.5/
+https://commons.wikimedia.org/wiki/File:Felis_silvestris_catus.ogg
+
+pickup.wav, landing.wav
+"Meow normalized.opus" - original uploader Dcrosby at English Wikipedia;
+normalized version uploaded by Okterakt, derived from File:Meow.ogg.
+CC BY-SA 3.0: https://creativecommons.org/licenses/by-sa/3.0/
+https://commons.wikimedia.org/wiki/File:Meow_normalized.opus
+The landing version is the same recording at reduced peak level, a
+soft vocal reaction to impact, not a recording of a cat landing.
+
+purr.wav
+"Purring cat.oga" - Mysid. Public domain, as declared by the author.
+https://commons.wikimedia.org/wiki/File:Purring_cat.oga
+Excerpt from 1.1s to 4.6s.
+
+annoyed.wav
+"Grunido gato (Chacha).ogg" (original Spanish title with n-tilde) - Luisalvaz.
+CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Gru%C3%B1ido_gato_(Chacha).ogg
+Excerpt from approximately 6.6s to 8.2s.
+
+snore.wav
+"Blue British Shorthair cat snoring 01.ogg" - Czeva.
+CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Blue_British_Shorthair_cat_snoring_01.ogg
+Excerpt from approximately 4.4s to 5.9s.
+
+No attribution implies endorsement of this application.

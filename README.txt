@@ -1,4 +1,4 @@
-FLOATING CAT - PHASE 2
+FLOATING CAT - PHASE 2.1
 Windows 10/11 | Portable | Fully offline
 
 START
@@ -11,7 +11,7 @@ INTERACTIONS
   happiness and may trigger purring (audio is rate-limited).
 - HOVER: no petting, happiness or audio.
 - DRAG: she dangles with spring-joint ragdoll movement and a pickup sound;
-  dropping her enables gravity, bounce, and a soft sound on larger impacts.
+  dropping her enables gravity, bounce, and a quiet startled meow on larger impacts.
 - Shaking back and forth repeatedly may make her annoyed briefly, with
   frowning eyes, tail agitation and a grumbly sound. Click to cheer her up.
 - 12 seconds of no interaction with her: stretch.
@@ -30,6 +30,20 @@ PLAY
 - She can land above the taskbar or on a foreground non-maximized window.
   Gravity, window-edge landing, and active-monitor following can be toggled.
 
+FULLSCREEN PROTECTION (ALWAYS ON)
+- When the foreground window covers its entire monitor, or Windows reports
+  fullscreen Direct3D/presentation mode, she automatically hides, stops
+  sound, and cancels chasing/wandering.
+- Fullscreen video in browsers, media players, borderless games and
+  presentations should be detected using window bounds, not video pixels.
+- Exiting fullscreen restores her after a short debounce, unless you hid
+  her yourself. It does not play a greeting when restoring.
+- Normal maximized windows with a visible taskbar are not considered fullscreen.
+- An ordinary captioned maximized window on an auto-hide taskbar is excluded.
+  Unusual fullscreen apps that look identical to maximized windows may not
+  be detected; fullscreen detection is a Windows geometry/state heuristic.
+  Use Hide cat from the tray if needed.
+
 SOUND AND QUIET CONTROLS
 - Sound volume: 15%, 35% (default), 65%, 100%.
 - Mute sounds: stop and disable sound only; animations keep running.
@@ -40,11 +54,10 @@ SOUND AND QUIET CONTROLS
 - Options are session-only; restarting restores defaults.
 
 SOUNDS
-Original synthesized cartoon effects, not actual cat recordings:
-meow.wav, greeting.wav, pickup.wav, purr.wav, annoyed.wav, landing.wav,
-snore.wav. These are bundled mono PCM WAV files. The offline Python sound
-generator is included for reproducibility; Python is NOT required to run
-the companion. No audio is recorded by the companion.
+Real recordings of domestic cats: short meows, purring, growling, and
+snoring. landing.wav is a quiet real meow rather than a synthetic thud.
+All effects are bundled as mono PCM WAV files. Credits and licenses are
+in Sounds/CREDITS.txt. No audio is recorded by the companion.
 
 LIMITATIONS AND PRIVACY
 No API, server, network ports, camera, microphone, clipboard, screen capture
@@ -54,7 +67,7 @@ No installation or autostart. Launcher uses execution policy Bypass only
 within its own PowerShell process. Windows PowerShell 5.1 and WPF are built
 into supported Windows versions; audio requires a functional Windows audio
 output. Mixed-DPI displays, live audio playback and Windows desktop behavior
-still need on-device testing. Ragdoll-style physics use 2D damped springs,
+still need on-device testing, including fullscreen entry and exit. Ragdoll-style physics use 2D damped springs,
 not a full rigid-body engine. Window ledges approximate the active window's
 rectangle. No secure desktop/UAC, lock screen or exclusive fullscreen support.
 Exit the tray application and delete the extracted folder to uninstall.

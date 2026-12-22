@@ -1,4 +1,4 @@
-# Phase 2 - native Windows desktop companion. No networking or installation.
+# Phase 2.1 - native Windows desktop companion. No networking or installation.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms, System.Drawing
 $mutex = New-Object System.Threading.Mutex($false, 'Local\SamFloatingCatPhase1')
@@ -11,6 +11,7 @@ try {
 Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
+using System.Text;
 public static class CatNative {
   [StructLayout(LayoutKind.Sequential)]
   public struct RECT { public int Left, Top, Right, Bottom; }
@@ -19,6 +20,20 @@ public static class CatNative {
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
   [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int key);
   [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr hwnd);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, StringBuilder name, int count);
+  [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out RECT rect, int size);
+  [DllImport("shell32.dll")] private static extern int SHQueryUserNotificationState(out int state);
+  public static string ClassName(IntPtr h) { var b=new StringBuilder(256); GetClassName(h,b,b.Capacity); return b.ToString(); }
+  public static bool HasCaption(IntPtr h) { return (GetWindowLong(h,-16) & 0x00C00000)==0x00C00000; }
+  public static bool PresentationActive() {
+    try { int state; return SHQueryUserNotificationState(out state)==0 && (state==3 || state==4); }
+    catch { return false; }
+  }
+  public static bool VisibleBounds(IntPtr h, out RECT r) {
+    try { if(DwmGetWindowAttribute(h,9,out r,Marshal.SizeOf(typeof(RECT)))==0 && r.Right>r.Left && r.Bottom>r.Top) return true; }
+    catch { }
+    return GetWindowRect(h,out r);
+  }
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hwnd);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hwnd);
   [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr h, int n);
@@ -31,7 +46,7 @@ public static class CatNative {
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  Title="Floating Cat" Width="220" Height="232" WindowStyle="None"
- AllowsTransparency="True" Background="Transparent" WindowStartupLocation="Manual"
+ AllowsTransparency="True" Background="Transparent" Opacity="0" WindowStartupLocation="Manual"
  ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False" Topmost="True">
  <Canvas ClipToBounds="False">
   
@@ -137,6 +152,12 @@ $script:posX = 0.0; $script:posY = 0.0
 $script:vx = 0.0; $script:vy = 0.0
 $script:width = 220; $script:height = 232; $script:foot = 206.0
 $script:landImpact = 0.0
+$script:manualHidden = $false
+$script:fullscreenSuppressed = $false
+$script:nextFullscreenCheck = 0.0
+$script:fullscreenClearSince = -1.0
+$script:lastFullscreenWindow = [IntPtr]::Zero
+$script:initialized = $false
 $script:volume = 0.35
 $script:muted = $false
 $script:quiet = $false
@@ -166,7 +187,7 @@ function Step-Joint($joint,[double]$target,[double]$dt,[double]$stiff,[double]$d
     $joint.a = Limit ($joint.a + $joint.v * $dt) (-$max) $max
     return [double]$joint.a
 }
-# Preload only the bundled, original WAV files. A missing audio device/file
+# Preload only the bundled, licensed real-cat WAV recordings. A missing audio device/file
 # must never prevent the companion from running.
 foreach ($effect in @('meow','greeting','pickup','annoyed','purr','landing','snore')) {
     try {
@@ -186,7 +207,8 @@ function Stop-CatSound {
     }
 }
 function Play-CatSound([string]$effect,[bool]$priority=$false) {
-    if ($script:muted -or $script:quiet -or $script:volume -le 0 -or -not $script:window.IsVisible -or -not $script:sounds.ContainsKey($effect)) { return }
+    if ($script:fullscreenSuppressed -or $script:manualHidden -or $script:muted -or $script:quiet -or $script:volume -le 0 -or -not $script:window.IsVisible -or -not $script:sounds.ContainsKey($effect)) { return }
+    if (Test-Fullscreen) { return }
     $now = $script:clock.Elapsed.TotalSeconds
     if (-not $priority -and $now -lt $script:nextSound) { return }
     try {
@@ -196,12 +218,13 @@ function Play-CatSound([string]$effect,[bool]$priority=$false) {
         $player.Position = [TimeSpan]::Zero
         $player.Play()
         $script:activeSound = $player
-        $script:nextSound = $now + 0.65
+        $script:nextSound = $now + $(if($effect -eq "purr"){3.5}elseif($effect -eq "snore"){1.4}else{0.85})
     } catch { Write-Warning "Sound playback unavailable." }
 }
 function Start-Chase {
-    if ($script:quiet) { return }
-    if (-not $script:window.IsVisible) { $script:window.Show(); Move-CatToScreen (Get-ActiveScreen) }
+    if ($script:quiet -or (Test-Fullscreen) -or $script:fullscreenSuppressed) { return }
+    if (-not $script:window.IsVisible) { Show-Cat }
+    if($script:fullscreenSuppressed){return}
     $script:chaseUntil = $script:clock.Elapsed.TotalSeconds + 10
     $script:lastInteraction = $script:clock.Elapsed.TotalSeconds
     $script:roamUntil = 0
@@ -248,15 +271,97 @@ function React-Cat {
     $script:pet = [Math]::Min(1.0,$script:pet+0.48)
     if ($alreadyHappy) { Play-CatSound 'purr' } else { Play-CatSound 'meow' $true }
 }
+function Test-MonitorCoverage([IntPtr]$handle) {
+    if ($handle -eq [IntPtr]::Zero -or $handle -eq $script:hwnd -or -not [CatNative]::IsWindowVisible($handle) -or [CatNative]::IsIconic($handle)) { return $false }
+    $cls=[CatNative]::ClassName($handle)
+    if ($cls -in @('Progman','WorkerW','Shell_TrayWnd','Shell_SecondaryTrayWnd','#32768','NotifyIconOverflowWindow')) { return $false }
+    $r=New-Object CatNative+RECT
+    if (-not [CatNative]::VisibleBounds($handle,[ref]$r)) { return $false }
+    $display=[System.Windows.Forms.Screen]::FromHandle($handle)
+    $b=$display.Bounds
+    $w=$display.WorkingArea
+    # Full monitor bounds, NOT taskbar-excluded working area. A letterboxed
+    # video still belongs to its fullscreen outer application window.
+    $tol=4
+    $covers=($r.Left -le $b.Left+$tol -and $r.Top -le $b.Top+$tol -and $r.Right -ge $b.Right-$tol -and $r.Bottom -ge $b.Bottom-$tol)
+    if (-not $covers) {
+        $outer=New-Object CatNative+RECT
+        if([CatNative]::GetWindowRect($handle,[ref]$outer)){
+            $covers=($outer.Left -le $b.Left+$tol -and $outer.Top -le $b.Top+$tol -and $outer.Right -ge $b.Right-$tol -and $outer.Bottom -ge $b.Bottom-$tol)
+        }
+    }
+    if (-not $covers) { return $false }
+    # A normal maximized captioned app on an auto-hidden taskbar display
+    # is not necessarily fullscreen. If uncertain, favour hiding unless this
+    # ordinary maximized pattern is explicit.
+    if([CatNative]::IsZoomed($handle) -and [CatNative]::HasCaption($handle) -and $w.Equals($b)) { return $false }
+    return $true
+}
+function Test-Fullscreen {
+    if ([CatNative]::PresentationActive()) { return $true }
+    $fg=[CatNative]::GetForegroundWindow()
+    if (Test-MonitorCoverage $fg) {
+        $script:lastFullscreenWindow=$fg
+        return $true
+    }
+    # Keep suppression through transient tray/menu focus while the fullscreen
+    # window is still fullscreen; ordinary app focus clears this hold.
+    $cls=[CatNative]::ClassName($fg)
+    if($fg -eq $script:hwnd -or $fg -eq [IntPtr]::Zero -or $cls -in @('Shell_TrayWnd','Shell_SecondaryTrayWnd','#32768','NotifyIconOverflowWindow')) {
+        if(Test-MonitorCoverage $script:lastFullscreenWindow){return $true}
+    }
+    $script:lastFullscreenWindow=[IntPtr]::Zero
+    return $false
+}
+function Update-Fullscreen([double]$now) {
+    $script:nextFullscreenCheck=$now+0.10
+    if (Test-Fullscreen) {
+        $script:fullscreenClearSince=-1
+        if(-not $script:fullscreenSuppressed) {
+            $script:fullscreenSuppressed=$true
+            $script:drag=$false; $script:chaseUntil=0; $script:roamUntil=0
+            $script:vx=0; $script:vy=0
+            Stop-CatSound
+            $script:window.Opacity=0
+            if($script:window.IsVisible){$script:window.Hide()}
+            $script:moodItem.Text='Hidden: fullscreen'
+        }
+        return
+    }
+    if ($script:fullscreenSuppressed) {
+        # Small debounce stops flickering during fullscreen transitions.
+        if($script:fullscreenClearSince -lt 0){$script:fullscreenClearSince=$now;return}
+        if($now-$script:fullscreenClearSince -lt 0.35){return}
+        $script:fullscreenSuppressed=$false
+        $script:moodItem.Text='Mood: '+$script:mood
+        if(-not $script:manualHidden){
+            if(-not $script:window.IsVisible){$script:window.Show()}
+            # Retain previous position on the same display; safely summon on a new one.
+            $focus=Get-ActiveScreen
+            if($script:follow -and $focus.DeviceName -ne $script:lastFocusMonitor){Move-CatToScreen $focus}
+            $script:window.Opacity=1
+            $script:nextSnore=$now+22
+            $script:wasSleeping=($now-$script:lastInteraction -ge 45)
+        }
+    } elseif(-not $script:manualHidden -and $script:window.IsVisible) {
+        $script:window.Opacity=1
+    }
+}
 function Show-Cat {
-    if (-not $script:window.IsVisible) { $script:window.Show() }
+    $script:manualHidden=$false
+    Update-Fullscreen ($script:clock.Elapsed.TotalSeconds)
+    if($script:fullscreenSuppressed){return}
+    if(-not $script:window.IsVisible){$script:window.Show()}
     Move-CatToScreen (Get-ActiveScreen)
+    $script:window.Opacity=1
     Play-CatSound "greeting"
 }
 function Hide-Cat {
-    $script:drag = $false
-    $script:chaseUntil = 0; $script:roamUntil = 0
+    $script:manualHidden=$true
+    $script:drag=$false
+    $script:chaseUntil=0; $script:roamUntil=0
     Stop-CatSound
+    $script:window.Opacity=0
     $script:window.Hide()
 }
 function Refresh-Ledge {
@@ -272,7 +377,14 @@ $script:window.Add_SourceInitialized({
     $script:hwnd = (New-Object System.Windows.Interop.WindowInteropHelper $script:window).Handle
     [CatNative]::NoActivate($script:hwnd)
 })
-$script:window.Add_ContentRendered({ Move-CatToScreen (Get-ActiveScreen); Play-CatSound "greeting" })
+$script:window.Add_ContentRendered({
+    if(-not $script:initialized){
+        $script:initialized=$true
+        Move-CatToScreen (Get-ActiveScreen)
+        Update-Fullscreen ($script:clock.Elapsed.TotalSeconds)
+        if(-not $script:fullscreenSuppressed){ Play-CatSound "greeting" }
+    }
+})
 $script:Cat.Add_MouseLeftButtonDown({
     param($sender,$e)
     $script:dragOrigin = [System.Windows.Forms.Cursor]::Position
@@ -296,7 +408,7 @@ $script:Cat.Add_MouseLeftButtonUp({
 })
 $script:tray = New-Object System.Windows.Forms.NotifyIcon
 $script:tray.Icon = [System.Drawing.SystemIcons]::Information
-$script:tray.Text = 'Floating Cat - Phase 2'
+$script:tray.Text = 'Floating Cat - Phase 2.1'
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $showItem = $menu.Items.Add('Show / summon cat'); $showItem.Add_Click({ Show-Cat })
 $hideItem = $menu.Items.Add('Hide cat'); $hideItem.Add_Click({ Hide-Cat })
@@ -362,7 +474,11 @@ $script:timer.Add_Tick({
     $t=$script:clock.Elapsed.TotalSeconds
     $dt=Limit ($t-$script:lastTime) 0.008 0.040
     $script:lastTime=$t
-    if (-not $script:window.IsVisible -or $script:hwnd -eq [IntPtr]::Zero) { return }
+    if ($script:hwnd -eq [IntPtr]::Zero) { return }
+    # IMPORTANT: check before the hidden-window early return, including
+    # while automatically hidden, otherwise she can never auto-restore.
+    if ($t -ge $script:nextFullscreenCheck) { Update-Fullscreen $t }
+    if ($script:fullscreenSuppressed -or $script:manualHidden -or -not $script:window.IsVisible) { return }
     $p=[System.Windows.Forms.Cursor]::Position
     # Monitor follow responds to changes in the foreground monitor, not manual drag position.
     if ($t -ge $script:nextMonitor) {

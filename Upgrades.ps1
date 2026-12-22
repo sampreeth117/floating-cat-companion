@@ -64,6 +64,7 @@ function Update-Toy($t,$dt,$area,$p){
     $y=145.0
     switch($script:toyMode){
         'Butterfly'{$x+=14*[Math]::Sin($elapsed*3);$y=78+24*[Math]::Sin($elapsed*5)}
+        'Ball'{$x+=10*[Math]::Sin($elapsed*3);$y=145-40*[Math]::Abs([Math]::Sin($elapsed*4))*[Math]::Exp(-$elapsed*.25)}
     }
     [Windows.Controls.Canvas]::SetLeft($script:ToyScene,$x)
     [Windows.Controls.Canvas]::SetTop($script:ToyScene,$y)
@@ -74,4 +75,9 @@ function Update-Toy($t,$dt,$area,$p){
 
 function Add-ButterflyMenu($menu) {
 $i=$menu.Items.Add('Play: hunt butterfly');$i.Add_Click({Start-Toy 'Butterfly'})
+}
+
+
+function Add-BallMenu($menu) {
+$i=$menu.Items.Add('Play: throw ball');$i.Add_Click({Start-Toy 'Ball'})
 }

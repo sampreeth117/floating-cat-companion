@@ -1,4 +1,4 @@
-# Phase 4 - optional local AI, push-to-talk, reminders; fullscreen pause.
+# Phase 5 - editable character profiles, offline, no AI or voice integration.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms, System.Drawing
 $mutex = New-Object System.Threading.Mutex($false, 'Local\SamFloatingCatPhase1')
@@ -57,10 +57,11 @@ public static class CatNative {
 [xml]$xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Floating Cat" Width="220" Height="232" WindowStyle="None"
+ Title="Floating Cat" Width="154" Height="162.4" WindowStyle="None"
  AllowsTransparency="True" Background="Transparent" Opacity="0" WindowStartupLocation="Manual"
  ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False" Topmost="True">
- <Canvas ClipToBounds="False">
+ <Viewbox Stretch="Uniform" StretchDirection="Both" HorizontalAlignment="Center" VerticalAlignment="Center">
+ <Canvas Width="220" Height="232" ClipToBounds="False">
   
   <Canvas x:Name="Cat" Width="174" Height="184" Canvas.Left="23" Canvas.Top="24" Cursor="Hand">
    <Canvas.RenderTransform><TransformGroup><ScaleTransform x:Name="Squash" CenterX="88" CenterY="180"/><TranslateTransform x:Name="Bob" Y="0"/></TransformGroup></Canvas.RenderTransform>
@@ -84,6 +85,19 @@ public static class CatNative {
    <Path Data="M 69,109 C 65,128 64,145 72,154 Q 78,160 88,157 Q 94,151 99,157 Q 109,160 113,152 C 118,137 106,111 106,111 Z" Stroke="#38545C" StrokeThickness="2.7" StrokeLineJoin="Round">
      <Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#A0E7E5" Offset="0"/><GradientStop Color="#69C5D0" Offset="1"/></LinearGradientBrush></Path.Fill>
    </Path>
+   <Canvas x:Name="AccessoryCollar" Width="174" Height="184" Visibility="Collapsed" IsHitTestVisible="False">
+     <Path Data="M 68,124 Q 86,132 111,123 L 113,134 Q 89,142 66,134 Z" Fill="#F4A7AF" Tag="P5Accent" Stroke="#38545C" StrokeThickness="2" StrokeLineJoin="Round"/>
+     <Ellipse Canvas.Left="84" Canvas.Top="133" Width="13" Height="13" Fill="#E8BB68" Stroke="#38545C" StrokeThickness="1.7"/>
+     <Path Data="M 88,142 H 93" Stroke="#38545C" StrokeThickness="1.4" StrokeStartLineCap="Round"/>
+   </Canvas>
+   <Canvas x:Name="AccessoryScarf" Width="174" Height="184" Visibility="Collapsed" IsHitTestVisible="False">
+     <Path Data="M 69,122 Q 88,131 111,122 L 116,136 Q 95,144 65,136 Z M 103,135 L 122,141 L 119,164 L 112,159 L 107,163 Z" Fill="#F4A7AF" Tag="P5Accent" Stroke="#38545C" StrokeThickness="2" StrokeLineJoin="Round"/>
+     <Path Data="M 110,146 L 121,149 M 109,153 L 120,156" Stroke="#FFF0EF" StrokeThickness="2"/>
+   </Canvas>
+   <Canvas x:Name="AccessoryBowTie" Width="174" Height="184" Visibility="Collapsed" IsHitTestVisible="False">
+     <Path Data="M 88,139 L 72,130 Q 68,128 67,133 L 67,145 Q 68,149 72,147 L 88,141 L 104,147 Q 108,149 109,145 L 109,133 Q 108,128 104,130 Z" Fill="#F4A7AF" Tag="P5Accent" Stroke="#38545C" StrokeThickness="2"/>
+     <Ellipse Canvas.Left="84" Canvas.Top="134" Width="9" Height="11" Fill="#F4A7AF" Tag="P5Accent" Stroke="#38545C" StrokeThickness="1.7"/>
+   </Canvas>
    </Canvas>
    <Canvas x:Name="Head" Width="174" Height="150">
      <Canvas.RenderTransform><RotateTransform x:Name="HeadAngle" CenterX="88" CenterY="112"/></Canvas.RenderTransform>
@@ -129,6 +143,24 @@ public static class CatNative {
    <Ellipse x:Name="Yawn" Canvas.Left="82" Canvas.Top="102" Width="16" Height="18" Fill="#38545C" Opacity="0"/>
    <Ellipse x:Name="BlushL" Canvas.Left="36" Canvas.Top="100" Width="17" Height="8" Fill="#F5A7AB" Opacity="0"/>
    <Ellipse x:Name="BlushR" Canvas.Left="123" Canvas.Top="100" Width="17" Height="8" Fill="#F5A7AB" Opacity="0"/>
+   <Canvas x:Name="AccessoryHeadBow" Width="174" Height="150" Visibility="Collapsed" IsHitTestVisible="False">
+     <Path Data="M 128,31 L 115,21 Q 111,19 110,23 L 109,36 Q 110,40 115,38 L 128,34 L 142,39 Q 146,40 147,35 L 146,23 Q 145,19 141,22 Z" Fill="#F4A7AF" Tag="P5Accent" Stroke="#38545C" StrokeThickness="2"/>
+     <Ellipse Canvas.Left="123" Canvas.Top="26" Width="10" Height="10" Fill="#F4A7AF" Tag="P5Accent" Stroke="#38545C" StrokeThickness="1.7"/>
+   </Canvas>
+   <Canvas x:Name="AccessoryFlower" Width="174" Height="150" Visibility="Collapsed" IsHitTestVisible="False">
+     <Path Data="M 36,32 Q 23,26 27,19 Q 31,12 38,21 Q 42,10 49,14 Q 55,18 49,25 Q 61,25 60,33 Q 60,40 49,36 Q 52,47 44,48 Q 36,49 39,38 Q 28,45 26,38 Q 24,32 36,32 Z" Fill="#F4A7AF" Tag="P5Accent" Stroke="#38545C" StrokeThickness="1.8"/>
+     <Ellipse Canvas.Left="37" Canvas.Top="27" Width="11" Height="11" Fill="#FFE19B" Stroke="#38545C" StrokeThickness="1.5"/>
+   </Canvas>
+   <Canvas x:Name="AccessoryCap" Width="174" Height="150" Visibility="Collapsed" IsHitTestVisible="False">
+     <Path Data="M 54,32 Q 51,9 83,8 Q 114,8 121,32 L 118,36 Q 86,28 57,36 Z" Fill="#F4A7AF" Tag="P5Accent" Stroke="#38545C" StrokeThickness="2.4"/>
+     <Path Data="M 55,32 Q 95,24 126,34 Q 143,40 119,44 Q 95,45 55,38 Z" Fill="#F4A7AF" Tag="P5Accent" Stroke="#38545C" StrokeThickness="2.1"/>
+     <Path Data="M 88,11 Q 83,20 84,29" Stroke="#38545C" StrokeThickness="1.4"/>
+   </Canvas>
+   <Canvas x:Name="AccessoryGlasses" Width="174" Height="150" Visibility="Collapsed" IsHitTestVisible="False">
+     <Rectangle Canvas.Left="40" Canvas.Top="58" Width="44" Height="36" RadiusX="13" RadiusY="13" Stroke="#F4A7AF" Tag="P5AccentStroke" StrokeThickness="3.2"/>
+     <Rectangle Canvas.Left="98" Canvas.Top="58" Width="44" Height="36" RadiusX="13" RadiusY="13" Stroke="#F4A7AF" Tag="P5AccentStroke" StrokeThickness="3.2"/>
+     <Path Data="M 84,73 Q 91,68 98,73 M 40,68 L 29,64 M 142,68 L 151,64" Stroke="#F4A7AF" Tag="P5AccentStroke" StrokeThickness="3.2" StrokeStartLineCap="Round"/>
+   </Canvas>
    </Canvas>
    <!-- Context props are part of the cat, never a new window or input target. -->
    <Canvas x:Name="TypingScene" Canvas.Left="42" Canvas.Top="127" Width="90" Height="50" Visibility="Collapsed" IsHitTestVisible="False">
@@ -171,6 +203,7 @@ public static class CatNative {
       TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
   </Border>
  </Canvas>
+ </Viewbox>
 </Window>
 '@
 $reader = New-Object System.Xml.XmlNodeReader $xaml
@@ -199,7 +232,7 @@ $script:dragMoved = $false
 $script:hwnd = [IntPtr]::Zero
 $script:posX = 0.0; $script:posY = 0.0
 $script:vx = 0.0; $script:vy = 0.0
-$script:width = 220; $script:height = 232; $script:foot = 206.0
+$script:width = 154; $script:height = 162.4; $script:foot = 144.2 # 70% of original 220 x 232 rig
 $script:landImpact = 0.0
 $script:manualHidden = $false
 $script:fullscreenSuppressed = $false
@@ -267,7 +300,6 @@ function Stop-CatSound {
 function Play-CatSound([string]$effect,[bool]$priority=$false) {
     if ($script:fullscreenSuppressed -or $script:manualHidden -or $script:muted -or $script:quiet -or $script:volume -le 0 -or -not $script:window.IsVisible -or -not $script:sounds.ContainsKey($effect)) { return }
     if (Test-Fullscreen) { return }
-    if((Get-Command Test-Phase4AudioBusy -ErrorAction SilentlyContinue) -and (Test-Phase4AudioBusy)){return}
     $now = $script:clock.Elapsed.TotalSeconds
     if (-not $priority -and $now -lt $script:nextSound) { return }
     try {
@@ -398,7 +430,7 @@ function Update-Fullscreen([double]$now) {
             Stop-CatSound
             Clear-Phase3Message
             Clear-Phase3Visual
-            Suspend-Phase4
+            Suspend-Phase5Editor
             $script:phase3Candidate=''; $script:phase3Category=''; $script:phase3PendingCategory=''
             if($script:phase3Aware){$script:phase3ContextItem.Text='Activity: paused (fullscreen)'}
             $script:window.Opacity=0
@@ -444,7 +476,7 @@ function Hide-Cat {
     Stop-CatSound
     Clear-Phase3Message
     Clear-Phase3Visual
-    Suspend-Phase4
+    Suspend-Phase5Editor
     $script:window.Opacity=0
     $script:window.Hide()
 }
@@ -458,7 +490,9 @@ function Refresh-Ledge {
 }
 $script:ledgeRect = $null
 . (Join-Path $PSScriptRoot 'Phase3.ps1')
-. (Join-Path $PSScriptRoot 'Phase4.ps1')
+. (Join-Path $PSScriptRoot 'Phase5.ps1')
+. (Join-Path $PSScriptRoot 'Startup.ps1')
+Initialize-Phase5
 $script:window.Add_SourceInitialized({
     $script:hwnd = (New-Object System.Windows.Interop.WindowInteropHelper $script:window).Handle
     [CatNative]::NoActivate($script:hwnd)
@@ -495,11 +529,12 @@ $script:Cat.Add_MouseLeftButtonUp({
 })
 $script:tray = New-Object System.Windows.Forms.NotifyIcon
 $script:tray.Icon = [System.Drawing.SystemIcons]::Information
-$script:tray.Text = 'Floating Cat - Phase 4'
+$script:tray.Text = Get-Phase5TrayText
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $showItem = $menu.Items.Add('Show / summon cat'); $showItem.Add_Click({ Show-Cat })
 $hideItem = $menu.Items.Add('Hide cat'); $hideItem.Add_Click({ Hide-Cat })
-$chatItem=$menu.Items.Add('Talk to cat...'); $chatItem.Add_Click({ Open-Phase4Chat })
+$customizeItem=$menu.Items.Add('Customize character...'); $customizeItem.Add_Click({ Open-Phase5Editor })
+Add-CatStartupMenu $menu
 $followItem = $menu.Items.Add('Follow active monitor')
 $followItem.CheckOnClick=$true; $followItem.Checked=$true
 $followItem.Add_CheckedChanged({ param($sender,$e) $script:follow=$sender.Checked; if($script:follow -and $script:window.IsVisible){Move-CatToScreen (Get-ActiveScreen)} })
@@ -519,12 +554,12 @@ $quietItem=$menu.Items.Add('Quiet / work mode')
 $quietItem.CheckOnClick=$true
 $quietItem.Add_CheckedChanged({
     param($sender,$e) $script:quiet=$sender.Checked
-    if ($script:quiet) { $script:chaseUntil=0; $script:roamUntil=0; if(-not $script:drag){$script:vx=0}; Stop-CatSound; Clear-Phase3Message; Clear-Phase3Visual; Stop-Phase4Voice }
+    if ($script:quiet) { $script:chaseUntil=0; $script:roamUntil=0; if(-not $script:drag){$script:vx=0}; Stop-CatSound; Clear-Phase3Message; Clear-Phase3Visual }
     $script:chaseItem.Enabled=-not $script:quiet
 })
 $muteItem=$menu.Items.Add('Mute sounds')
 $muteItem.CheckOnClick=$true
-$muteItem.Add_CheckedChanged({ param($sender,$e) $script:muted=$sender.Checked; if($script:muted){Stop-CatSound; Stop-Phase4Speech} })
+$muteItem.Add_CheckedChanged({ param($sender,$e) $script:muted=$sender.Checked; if($script:muted){Stop-CatSound} })
 $volMenu=[System.Windows.Forms.ToolStripMenuItem]::new('Sound volume')
 $script:volumeItems=@()
 foreach($percent in @(15,35,65,100)) {
@@ -546,10 +581,10 @@ $exitItem=$menu.Items.Add('Exit'); $exitItem.Add_Click({ $script:window.Close() 
 $script:tray.ContextMenuStrip=$menu
 $script:tray.Add_DoubleClick({ Show-Cat }); $script:tray.Visible=$true
 $context=New-Object System.Windows.Controls.ContextMenu
-foreach ($item in @('Talk to cat...','Play: chase cursor','Summon to active screen','Hide (restore from tray)','Exit')) {
+foreach ($item in @('Customize character...','Play: chase cursor','Summon to active screen','Hide (restore from tray)','Exit')) {
     $m=New-Object System.Windows.Controls.MenuItem; $m.Header=$item
     switch($item) {
-      'Talk to cat...' { $m.Add_Click({ Open-Phase4Chat }) }
+      'Customize character...' { $m.Add_Click({ Open-Phase5Editor }) }
       'Play: chase cursor' { $m.Add_Click({ Start-Chase }) }
       'Summon to active screen' { $m.Add_Click({ Move-CatToScreen (Get-ActiveScreen) }) }
       'Hide (restore from tray)' { $m.Add_Click({ Hide-Cat }) }
@@ -571,7 +606,6 @@ $script:timer.Add_Tick({
     $dt=Limit ($t-$script:lastTime) 0.008 0.040
     $script:lastTime=$t
     Update-Phase3 $t
-    Update-Phase4
     if ($script:manualHidden -or -not $script:window.IsVisible) { return }
     $p=[System.Windows.Forms.Cursor]::Position
     # Monitor follow responds to changes in the foreground monitor, not manual drag position.
@@ -772,7 +806,7 @@ $app.ShutdownMode=[System.Windows.ShutdownMode]::OnMainWindowClose
     Write-Error $_
 } finally {
     if($script:timer){$script:timer.Stop()}
-    if(Get-Command Close-Phase4 -ErrorAction SilentlyContinue){Close-Phase4}
+    if(Get-Command Suspend-Phase5Editor -ErrorAction SilentlyContinue){Suspend-Phase5Editor}
     foreach($player in $script:sounds.Values){try{$player.Close()}catch{}}
     if($script:tray){$script:tray.Visible=$false;$script:tray.Dispose()}
     $mutex.ReleaseMutex();$mutex.Dispose()

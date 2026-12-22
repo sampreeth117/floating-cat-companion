@@ -63,28 +63,40 @@ PHASE 3 CHECKS
 [ ] Exit and restart: timers and settings reset, Phase 2 sounds unchanged.
 
 Optional syntax and categorization smoke tests on Windows: double-click
-Verify-Phase4.cmd. This checks source parsing, actual WPF XAML loading, six sound assets and
+Verify-Phase5.cmd. This checks source parsing, actual WPF XAML loading, six sound assets and
 category classification; it does not display the cat or test live desktop behavior.
 
 
-PHASE 4 CHECKS
-[ ] Right-click cat or tray > Talk to cat...: chat window opens.
-[ ] Without local AI enabled, type "time", "battery", "mood", "help".
-[ ] Type "remind me in 1 minute to test": confirm timer in tray and reminder.
-[ ] Type "cancel timer", "break 25", "break off"; check tray status.
-[ ] "quiet on/off", "mute on/off" must update the corresponding tray controls.
-[ ] General question without AI enabled: clearly explains model not enabled.
-[ ] If Ollama is installed and a local model is available, enable local AI,
-    enter exact installed name, send a question and check the text response.
-    Test with Ollama not running and confirm failure is handled gracefully.
-[ ] Speak: microphone only activates after click. Review transcription,
-    then Send. If no compatible speech engine, typing still works.
-[ ] Enable Speak replies and test Windows voice, mute, quiet and Stop.
-[ ] Enter fullscreen while chat/listening/AI request active: chat closes
-    from view, speech/mic/client AI request stops, cat remains hidden.
-    Leave fullscreen: no chat automatically reopens. Reopen manually.
-[ ] Clear chat removes transcript/context; exit resets all session settings.
-[ ] No new cat audio files are present.
+PHASE 5 CHECKS
+[ ] Start with no CharacterProfiles.json: original turquoise skin and no accessories.
+[ ] Right-click cat or tray > Customize character; actual cat visible in preview.
+[ ] Select Peach blossom, then Midnight blue, then Original turquoise.
+    Check whole body, eye color, shading, outline and contextual paws change.
+[ ] Use Windows color picker for each of the four palette fields.
+[ ] Head: Bow, Flower, Cap; neck: Collar, Scarf, Bow tie; glasses on/off.
+    Check attachment during head/torso movement, ragdoll, sleeping and typing.
+[ ] Set a name, save/use; verify chosen appearance and tray name.
+[ ] Make a second named profile and save; switch between saved profiles.
+[ ] Restart: saved active profile and other profiles persist in CharacterProfiles.json.
+[ ] Make unsaved changes, Cancel: restore last saved active appearance.
+[ ] Restore original then Save & use: original color and no accessories.
+[ ] Open editor and enter fullscreen/borderless game: editor closes, cat and
+    props hide, audio stops, behavior clock pauses. Return: saved appearance.
+[ ] Media reaction is a paw wave. Sleep purr plays only at sleep onset,
+    at least 15 minutes apart. No added/modified audio.
+[ ] Verify there is no Talk to cat, microphone, AI or local server integration.
+[ ] Existing tray reminders, quiet/mute and app reactions remain available.
 
-Run Verify-Phase4.cmd for actual PowerShell syntax and WPF loading smoke
-checks on Windows before launching.
+Run Verify-Phase5.cmd for actual PowerShell syntax and WPF markup smoke
+checks on Windows before launching. This doesn't test live animations.
+
+STARTUP CHECKS (WINDOWS)
+[ ] Run Enable-Startup.cmd or select Start with Windows in the tray.
+[ ] Win+R > shell:startup shows Sam Floating Cat.lnk with this app's path.
+[ ] Sign out and back in (or restart) and verify exactly one cat appears.
+[ ] Confirm no console is visible and the saved character loads.
+[ ] Disable from tray or Disable-Startup.cmd; shortcut is removed.
+[ ] Sign out/in again: no automatic launch.
+
+[ ] Check that the cat is 70% size, remains proportionate, and lands correctly
+    above the taskbar and window edges when dragged or bounced.

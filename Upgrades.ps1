@@ -134,6 +134,7 @@ function Read-CompanionSettings {
         foreach($key in @('muted','quiet','roam','follow','gravity','ledge','phase3Aware','phase3PowerAlerts')){
             if($s.$key -is [bool]){Set-Variable -Name $key -Scope Script -Value $s.$key}
         }
+        if($s.basket -in @('None','Wicker','Cloud','Rose')){Select-Basket $s.basket}
         if($null -ne $s.scale){Set-CompanionScale ([double]$s.scale)}
         if($null -ne $s.volume){$script:volume=Limit ([double]$s.volume) 0 1}
         if($null -ne $s.friendship){$script:friendship=[int](Limit ([double]$s.friendship) 0 1000000)}

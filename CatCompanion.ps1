@@ -617,6 +617,7 @@ Add-SizeMenu $menu
 Add-FriendshipMenu $menu
 Add-SeasonMenu $menu
 Add-ExclusionMenu $menu
+Add-AnimationMenu $menu
 Add-Phase3Menu $menu
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 $exitItem=$menu.Items.Add('Exit'); $exitItem.Add_Click({ $script:window.Close() })
@@ -858,6 +859,7 @@ $script:timer.Add_Tick({
         $script:Cat.Opacity=0.78;$script:Squash.ScaleY*=0.67;$script:HeadAngle.Angle=if($script:posX -lt $area.Left+16){12}else{-12}
     }else{$script:Cat.Opacity=1}
     $script:BasketScene.Visibility=if($sleep -and $script:basket -ne 'None'){'Visible'}else{'Collapsed'}
+    Update-CustomAnimation $t
     $blink=$t-$script:nextBlink
     if($blink -ge 0 -and $blink -lt 0.23){$script:EyeScale.ScaleY=[Math]::Max(0.07,[Math]::Abs([Math]::Cos($blink/0.23*[Math]::PI)))}
     else{$script:EyeScale.ScaleY=1;if($blink -ge 0.23){$script:nextBlink=$t+(Get-Random -Minimum 3 -Maximum 8)}}

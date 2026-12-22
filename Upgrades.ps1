@@ -134,6 +134,7 @@ function Read-CompanionSettings {
         foreach($key in @('muted','quiet','roam','follow','gravity','ledge','phase3Aware','phase3PowerAlerts')){
             if($s.$key -is [bool]){Set-Variable -Name $key -Scope Script -Value $s.$key}
         }
+        if($s.frames.Count -ge 2){$script:customFrames=Convert-AnimationFrames ((@(foreach($frame in $s.frames){$frame -join ','})) -join "`n")}
         $script:exclusions=@($s.exclusions | Where-Object {$_ -match '^[a-zA-Z0-9_. -]{1,64}$'} | Select-Object -First 50)
         if($s.basket -in @('None','Wicker','Cloud','Rose')){Select-Basket $s.basket}
         if($null -ne $s.scale){Set-CompanionScale ([double]$s.scale)}
@@ -260,3 +261,54 @@ function New-CatTrayIcon {
     }finally{$g.Dispose();$bmp.Dispose();$fur.Dispose();$dark.Dispose()}
 }
 
+
+$script:animationUntil=0.0
+$script:animationStart=0.0
+function Convert-AnimationFrames([string]$source){
+    $frames=@()
+    foreach($line in ($source -split '
+?
+')){
+        if([string]::IsNullOrWhiteSpace($line)){continue}
+        $v=$line -split ','
+        if($v.Count -ne 7){throw 'Each row needs time, head, body, tail, left leg, right leg, ear.'}
+        $n=@(foreach($value in $v){[double]::Parse($value.Trim(),[Globalization.CultureInfo]::InvariantCulture)})
+        if($n[0] -lt 0 -or $n[0] -gt 10 -or ($frames.Count -and $n[0] -le $frames[-1][0])){throw 'Time must increase from 0 to 10 seconds.'}
+        foreach($angle in $n[1..6]){if([double]::IsNaN($angle) -or [double]::IsInfinity($angle) -or [Math]::Abs($angle) -gt 40){throw 'Use angles between -40 and 40.'}}
+        $frames+=,($n)
+        if($frames.Count -gt 40){throw 'Maximum 40 keyframes.'}
+    }
+    if($frames.Count -lt 2 -or $frames[0][0] -ne 0 -or [double]::IsNaN($frames[-1][0])){throw 'Enter at least two frames starting at time zero.'}
+    return ,$frames
+}
+function Start-CustomAnimation {
+    if($script:customFrames.Count -lt 2 -or $script:fullscreenSuppressed -or $script:quiet -or (Test-Fullscreen)){return}
+    $script:animationStart=$script:clock.Elapsed.TotalSeconds
+    $script:animationUntil=$script:animationStart+$script:customFrames[-1][0]
+    $script:lastInteraction=$script:animationStart
+}
+function Edit-CustomAnimation {
+    Add-Type -AssemblyName Microsoft.VisualBasic
+    $default="0,0,0,0,0,0,0;0.5,15,5,-20,20,-20,10;1,0,0,0,0,0,0"
+    if($script:customFrames.Count -ge 2){$default=(@(foreach($frame in $script:customFrames){($frame -join ',')}) -join ';')}
+    $value=[Microsoft.VisualBasic.Interaction]::InputBox('Keyframes separated by semicolons. Each: time,head,body,tail,left leg,right leg,ears. Times 0-10s, angles -40 to 40.','Create animation',$default)
+    if(-not $value){return}
+    try{$script:customFrames=Convert-AnimationFrames ($value -replace ';',"`n");Save-CompanionSettings;Start-CustomAnimation}catch{[void][Windows.MessageBox]::Show($_.Exception.Message,'Animation editor')}
+}
+function Update-CustomAnimation($t){
+    if($t -ge $script:animationUntil -or $script:drag -or $script:quiet){return}
+    $elapsed=$t-$script:animationStart
+    $a=$script:customFrames[0];$b=$script:customFrames[-1]
+    for($i=1;$i -lt $script:customFrames.Count;$i++){if($script:customFrames[$i][0] -ge $elapsed){$a=$script:customFrames[$i-1];$b=$script:customFrames[$i];break}}
+    $f=Limit (($elapsed-$a[0])/($b[0]-$a[0])) 0 1
+    $names=@('HeadAngle','BodyAngle','TailAngle','LeftLeg','RightLeg','EarL')
+    for($i=0;$i -lt 6;$i++){$script:window.FindName($names[$i]).Angle=$a[$i+1]+($b[$i+1]-$a[$i+1])*$f}
+    $script:EarR.Angle=-$script:EarL.Angle
+}
+
+
+
+function Add-AnimationMenu($menu) {
+$i=$menu.Items.Add('Create custom animation...');$i.Add_Click({Edit-CustomAnimation})
+    $i=$menu.Items.Add('Play saved animation');$i.Add_Click({Start-CustomAnimation})
+}

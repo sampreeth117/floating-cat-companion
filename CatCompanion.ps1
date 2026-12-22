@@ -271,8 +271,13 @@ function Limit([double]$n,[double]$lo,[double]$hi) {
     return [Math]::Max($lo,[Math]::Min($hi,$n))
 }
 function Step-Joint($joint,[double]$target,[double]$dt,[double]$stiff,[double]$damp,[double]$max) {
-    $joint.v += (($target - $joint.a) * $stiff - $joint.v * $damp) * $dt
-    $joint.a = Limit ($joint.a + $joint.v * $dt) (-$max) $max
+    $steps=[Math]::Max(1,[Math]::Ceiling($dt/0.008))
+    $h=$dt/$steps
+    for($i=0;$i -lt $steps;$i++){
+        $joint.v += (($target-$joint.a)*$stiff-$joint.v*$damp)*$h
+        $joint.a = Limit ($joint.a+$joint.v*$h) (-$max) $max
+        if([Math]::Abs($joint.a) -ge $max -and [Math]::Sign($joint.v) -eq [Math]::Sign($joint.a)){$joint.v *= -0.2}
+    }
     return [double]$joint.a
 }
 # Preload only the six WAV files converted from Sam's Sounds.zip.
@@ -696,7 +701,7 @@ $script:timer.Add_Tick({
             $script:posY=$floor-$script:foot
             $impact=[Math]::Max(0,$script:vy)
             if ($impact -gt 115) {
-                $script:vy=-$impact*0.34
+                $script:vy=-$impact*(Limit (0.18+$impact/4000) 0.18 0.36)
                 if($impact -gt 270){ Play-CatSound "surprised" }
                 $script:landImpact=Limit ($impact/900) 0 0.23
                 $script:springs.left.v-=35; $script:springs.right.v+=35

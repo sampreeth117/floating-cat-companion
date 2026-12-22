@@ -1,7 +1,8 @@
-# Phase 5 - editable character profiles, offline, no AI or voice integration.
+# Floating Cat - offline companion.
+param([ValidateRange(1,4)][int]$CompanionId=1)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms, System.Drawing
-$mutex = New-Object System.Threading.Mutex($false, 'Local\SamFloatingCatPhase1')
+$mutex = New-Object System.Threading.Mutex($false, ('Local\SamFloatingCatPhase1'+$(if($CompanionId -eq 1){''}else{"-$CompanionId"})))
 try { $owned = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $owned = $true }
 if (-not $owned) { $mutex.Dispose(); exit }
 $script:tray = $null
@@ -524,12 +525,13 @@ Read-CompanionSettings
 $script:window.Add_SourceInitialized({
     $script:hwnd = (New-Object System.Windows.Interop.WindowInteropHelper $script:window).Handle
     [CatNative]::NoActivate($script:hwnd)
-    Register-CatHotkey
+    if($CompanionId -eq 1){Register-CatHotkey}
 })
 $script:window.Add_ContentRendered({
     if(-not $script:initialized){
         $script:initialized=$true
         Move-CatToScreen (Get-ActiveScreen)
+        if($CompanionId -gt 1){$script:posX-=$script:width*($CompanionId-1);Restore-CompanionBounds;Send-Position}
         Restore-CompanionPosition
         Update-Fullscreen ($script:wallClock.Elapsed.TotalSeconds)
         if(-not $script:fullscreenSuppressed){ Play-CatSound "greeting" }
@@ -565,7 +567,8 @@ $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $showItem = $menu.Items.Add('Show / summon cat'); $showItem.Add_Click({ Show-Cat })
 $hideItem = $menu.Items.Add('Hide cat'); $hideItem.Add_Click({ Hide-Cat })
 $customizeItem=$menu.Items.Add('Customize character...'); $customizeItem.Add_Click({ Open-Phase5Editor })
-Add-CatStartupMenu $menu
+if($CompanionId -eq 1){Add-CatStartupMenu $menu}
+Add-CompanionMenu $menu
 $followItem = $menu.Items.Add('Follow active monitor')
 $followItem.CheckOnClick=$true; $followItem.Checked=$script:follow
 $followItem.Add_CheckedChanged({ param($sender,$e) $script:follow=$sender.Checked; if($script:follow -and $script:window.IsVisible){Move-CatToScreen (Get-ActiveScreen)} })

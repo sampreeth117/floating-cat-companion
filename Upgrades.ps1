@@ -119,7 +119,7 @@ $sub=New-Object System.Windows.Forms.ToolStripMenuItem 'Sleeping basket'
     [void]$menu.Items.Add($sub)
 }
 
-$script:settingsPath=Join-Path $PSScriptRoot 'CompanionSettings.json'
+$script:settingsPath=Join-Path $PSScriptRoot $(if($CompanionId -le 1){'CompanionSettings.json'}else{"CompanionSettings-$CompanionId.json"})
 $script:friendship=0
 $script:scale=0.7
 $script:exclusions=@()
@@ -312,3 +312,19 @@ function Add-AnimationMenu($menu) {
 $i=$menu.Items.Add('Create custom animation...');$i.Add_Click({Edit-CustomAnimation})
     $i=$menu.Items.Add('Play saved animation');$i.Add_Click({Start-CustomAnimation})
 }
+
+function Add-CompanionMenu($menu){
+    if($CompanionId -ne 1){return}
+    $sub=New-Object System.Windows.Forms.ToolStripMenuItem 'Add another cat'
+    foreach($id in 2..4){
+        $i=$sub.DropDownItems.Add("Companion $id");$i.Tag=$id
+        $i.Add_Click({
+            param($sender,$e)
+            $exe=Join-Path $PSScriptRoot 'FloatingCat.exe'
+            if(Test-Path -LiteralPath $exe){Start-Process -FilePath $exe -ArgumentList @([string]$sender.Tag)}
+            else{Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell1.0\powershell.exe" -ArgumentList @('-NoProfile','-STA','-WindowStyle','Hidden','-ExecutionPolicy','Bypass','-File',('"' +(Join-Path $PSScriptRoot 'CatCompanion.ps1')+'"'),'-CompanionId',[string]$sender.Tag)}
+        })
+    }
+    [void]$menu.Items.Add($sub)
+}
+

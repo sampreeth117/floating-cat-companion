@@ -1,6 +1,6 @@
 Sounds/*.wav
 Sounds/*.mp3
-CharacterProfiles.json
+CharacterProfiles*.json
 CompanionSettings*.json
 *.exe
 *.pdb

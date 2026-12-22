@@ -1,4 +1,4 @@
-# Phase 1.1 - native Windows desktop companion. No networking or installation.
+# Phase 1.1.1 - native Windows desktop companion. No networking or installation.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms, System.Drawing
 $mutex = New-Object System.Threading.Mutex($false, 'Local\SamFloatingCatPhase1')
@@ -133,7 +133,6 @@ $script:posX = 0.0; $script:posY = 0.0
 $script:vx = 0.0; $script:vy = 0.0
 $script:width = 220; $script:height = 232; $script:foot = 206.0
 $script:landImpact = 0.0
-$script:lastPointer = [System.Windows.Forms.Cursor]::Position
 $script:lastSentX = -999999; $script:lastSentY = -999999
 $script:springs = @{
   body=@{a=0.0;v=0.0}; head=@{a=0.0;v=0.0}; left=@{a=0.0;v=0.0}
@@ -189,7 +188,6 @@ function React-Cat {
 function Show-Cat {
     if (-not $script:window.IsVisible) { $script:window.Show() }
     Move-CatToScreen (Get-ActiveScreen)
-    React-Cat
 }
 function Hide-Cat {
     $script:drag = $false
@@ -220,16 +218,20 @@ $script:Cat.Add_MouseLeftButtonDown({
 })
 $script:Cat.Add_MouseLeftButtonUp({
     param($sender,$e)
-    if ($script:drag -and -not $script:dragMoved) { $script:drag=$false; React-Cat }
+    if ($script:drag -and -not $script:dragMoved) {
+        $release = [System.Windows.Forms.Cursor]::Position
+        $distance = [Math]::Abs($release.X-$script:dragOrigin.X)+[Math]::Abs($release.Y-$script:dragOrigin.Y)
+        if ($distance -le 4) { $script:drag=$false; React-Cat }
+        else { $script:dragMoved=$true }
+    }
     $e.Handled=$true
 })
 $script:tray = New-Object System.Windows.Forms.NotifyIcon
 $script:tray.Icon = [System.Drawing.SystemIcons]::Information
-$script:tray.Text = 'Floating Cat - Phase 1.1'
+$script:tray.Text = 'Floating Cat - Phase 1.1.1'
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $showItem = $menu.Items.Add('Show / summon cat'); $showItem.Add_Click({ Show-Cat })
 $hideItem = $menu.Items.Add('Hide cat'); $hideItem.Add_Click({ Hide-Cat })
-$petItem = $menu.Items.Add('Pet cat'); $petItem.Add_Click({ React-Cat })
 $followItem = $menu.Items.Add('Follow active monitor')
 $followItem.CheckOnClick=$true; $followItem.Checked=$true
 $followItem.Add_CheckedChanged({ param($sender,$e) $script:follow=$sender.Checked; if($script:follow -and $script:window.IsVisible){Move-CatToScreen (Get-ActiveScreen)} })
@@ -244,10 +246,9 @@ $exitItem=$menu.Items.Add('Exit'); $exitItem.Add_Click({ $script:window.Close() 
 $script:tray.ContextMenuStrip=$menu
 $script:tray.Add_DoubleClick({ Show-Cat }); $script:tray.Visible=$true
 $context=New-Object System.Windows.Controls.ContextMenu
-foreach ($item in @('Pet me','Summon to active screen','Hide (restore from tray)','Exit')) {
+foreach ($item in @('Summon to active screen','Hide (restore from tray)','Exit')) {
     $m=New-Object System.Windows.Controls.MenuItem; $m.Header=$item
     switch($item) {
-      'Pet me' { $m.Add_Click({ React-Cat }) }
       'Summon to active screen' { $m.Add_Click({ Move-CatToScreen (Get-ActiveScreen) }) }
       'Hide (restore from tray)' { $m.Add_Click({ Hide-Cat }) }
       'Exit' { $m.Add_Click({ $script:window.Close() }) }
@@ -263,8 +264,6 @@ $script:timer.Add_Tick({
     $script:lastTime=$t
     if (-not $script:window.IsVisible -or $script:hwnd -eq [IntPtr]::Zero) { return }
     $p=[System.Windows.Forms.Cursor]::Position
-    $pointerSpeed=([Math]::Abs($p.X-$script:lastPointer.X)+[Math]::Abs($p.Y-$script:lastPointer.Y))/$dt
-    $script:lastPointer=$p
     # Monitor follow responds to changes in the foreground monitor, not manual drag position.
     if ($t -ge $script:nextMonitor) {
         $script:nextMonitor=$t+0.35
@@ -327,15 +326,7 @@ $script:timer.Add_Tick({
         $script:posY=Limit $script:posY $area.Top ([Math]::Max($area.Top,$area.Bottom-$script:foot))
     }
     Send-Position
-    # Moving the cursor gently across the head counts as petting; a stationary hover does not.
-    if (-not $script:drag -and $pointerSpeed -gt 25 -and $pointerSpeed -lt 1800) {
-        $ux=($p.X-$script:posX)*220.0/[Math]::Max(1,$script:width)-23
-        $uy=($p.Y-$script:posY)*232.0/[Math]::Max(1,$script:height)-24
-        if ($ux -gt 28 -and $ux -lt 145 -and $uy -gt 10 -and $uy -lt 115) {
-            $script:pet=Limit ($script:pet+$dt*1.5) 0 1
-            $script:happyUntil=$t+2.2; $script:lastInteraction=$t
-        }
-    }
+    # Happiness is triggered only by a completed left click, never by hover.
     $happy=$t -lt $script:happyUntil
     if (-not $happy) { $script:pet=Limit ($script:pet-$dt*0.5) 0 1 }
     $idle=$t-$script:lastInteraction

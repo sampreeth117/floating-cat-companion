@@ -1,4 +1,4 @@
-FLOATING CAT - PHASE 1.1
+FLOATING CAT - PHASE 1.1.1
 Windows 10 / 11 | Offline | No installation
 
 GET STARTED
@@ -10,20 +10,21 @@ GET STARTED
 
 PLAY
 - Click: happy closed eyes, a broad smiling mouth, blush, bobbing and hearts.
-- Gently move the cursor back and forth over its forehead to pet it.
-  Moving it repeatedly builds up happiness; stationary hovering does not.
+- Only a completed left click makes her happy. Repeated clicks build up
+  happiness. Hovering or moving the cursor over her has no effect.
+  Dragging and releasing do not count as petting.
 - Hold the left button and drag. The head, body, legs and tail flex on
   separate spring-damped joints; release to drop or toss it.
 - It falls under gravity, bounces, settles and squishes on impact.
 - The working-area bottom is the floor (typically above the taskbar).
   It can also land on the top edge of the active non-maximized window.
 - Without interaction with the cat: stretch after 12 seconds, yawn after
-  23 seconds, sleep after 45 seconds. Click or pet to wake.
+  23 seconds, sleep after 45 seconds. Click to wake.
 - Blink, ear twitches, gentle breathing and tail motion run during idle.
 
 CONTROLS
 Use the tray icon (possibly behind the Windows notification overflow arrow):
-  Show / summon, Hide, Pet, Follow active monitor,
+  Show / summon, Hide, Follow active monitor,
   Gravity and ragdoll physics, Land on active window, Exit.
   Disable gravity to leave the cat floating exactly where released.
   Disable landing on active window to use the working-area floor only.

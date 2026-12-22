@@ -187,3 +187,25 @@ function Add-SizeMenu($menu){
     [void]$sub.DropDownItems.Add($hostItem);[void]$menu.Items.Add($sub)
 }
 
+
+function Set-SeasonalOutfit([string]$name){
+    $p=Copy-Phase5Profile $script:p5Active
+    $p.Name=$name
+    $palette=$script:p5Presets[$name]
+    $p.Fur=$palette[0];$p.Eye=$palette[1];$p.Outline=$palette[2];$p.Accent=$palette[3]
+    switch($name){
+        'Winter snow'{$p.Head='Cap';$p.Neck='Scarf'}
+        'Spring garden'{$p.Head='Flower';$p.Neck='Collar'}
+        'Autumn pumpkin'{$p.Head='Bow';$p.Neck='Scarf'}
+        'Festival sparkle'{$p.Head='Bow';$p.Neck='Bow tie'}
+    }
+    try{Save-Phase5Profile $p;Set-Phase5Appearance $p;$script:tray.Text=Get-Phase5TrayText}catch{[void][Windows.MessageBox]::Show($_.Exception.Message,'Outfit')}
+}
+
+
+
+function Add-SeasonMenu($menu) {
+$sub=New-Object System.Windows.Forms.ToolStripMenuItem 'Seasonal outfits'
+    foreach($name in @('Winter snow','Spring garden','Autumn pumpkin','Festival sparkle')){$i=$sub.DropDownItems.Add($name);$i.Add_Click({param($sender,$e) Set-SeasonalOutfit $sender.Text})}
+    [void]$menu.Items.Add($sub)
+}

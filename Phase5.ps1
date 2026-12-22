@@ -14,6 +14,10 @@ $script:p5Presets=[ordered]@{
     'Honey cream'=@('#F0D69F','#634633','#735B40','#B56F58')
     'Mint garden'=@('#9FD6B1','#28483D','#436657','#F1C27D')
     'Midnight blue'=@('#586988','#E3DABF','#26354B','#D8B981')
+    'Winter snow'=@('#D8E9F1','#344E67','#557389','#D74658')
+    'Spring garden'=@('#C4E5A4','#40543C','#61784C','#E89BAE')
+    'Autumn pumpkin'=@('#F0BA80','#5C3934','#915C41','#BB5536')
+    'Festival sparkle'=@('#C3B8EF','#332F51','#5A477C','#E6B74E')
 }
 function New-Phase5Original {
     return [pscustomobject]@{Name='Original turquoise';Fur='#83D7DB';Eye='#203037';Outline='#38545C';Accent='#F4A7AF';Head='None';Neck='None';Glasses=$false}

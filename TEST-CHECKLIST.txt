@@ -9,9 +9,15 @@ WINDOWS ACCEPTANCE CHECKS (run on your PC)
 [ ] Hide cat manually, enter/exit fullscreen: cat stays hidden.
 [ ] With video fullscreen, select Show from tray: cat stays hidden until exit.
 [ ] Test fullscreen on secondary monitor if applicable.
-[ ] Click: real meow; repeated clicks: purring. Hover: no sound or happiness.
-[ ] Drag and drop: natural vocal reactions; shake: growling.
-[ ] At 45 seconds idle: nap and quiet real snore; mute stops audio.
+[ ] Launch/summon: supplied soft meow.
+[ ] Click: supplied happy meow; rapid repeated clicks: purring without restarting.
+[ ] Purr stops when happy reaction ends; hover: no sound or happiness.
+[ ] Drag and stronger landing: supplied surprised meow; shake: supplied annoyed clip.
+[ ] Intentional chase: supplied playful chirp once; passive wander is silent.
+[ ] At 45 seconds idle: nap with closed eyes, Zz, and supplied purring.
+[ ] During sleep: purr repeats every 22 seconds; waking stops nap purring.
+[ ] Mute, Quiet / work mode, manual Hide and fullscreen stop ongoing audio.
+[ ] Volume controls adjust playback.
 [ ] After exit from fullscreen, click-only happiness and ragdoll still work.
 
 Geometry/state checks are heuristics, not native Windows runtime tests.

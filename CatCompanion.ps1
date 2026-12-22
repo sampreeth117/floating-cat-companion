@@ -1,4 +1,4 @@
-# Phase 2.1 - native Windows desktop companion. No networking or installation.
+# Phase 2 Final - native Windows desktop companion. No networking or installation.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms, System.Drawing
 $mutex = New-Object System.Threading.Mutex($false, 'Local\SamFloatingCatPhase1')
@@ -169,11 +169,11 @@ $script:roamDir = -1
 $script:shake = 0.0
 $script:shakeSign = 0
 $script:annoyedUntil = 0.0
-$script:wasSleeping = $false
-$script:nextSnore = 0.0
 $script:mood = 'Calm'
 $script:nextSound = 0.0
+$script:nextSleepPurr = 0.0
 $script:activeSound = $null
+$script:activeEffect = ''
 $script:lastSentX = -999999; $script:lastSentY = -999999
 $script:springs = @{
   body=@{a=0.0;v=0.0}; head=@{a=0.0;v=0.0}; left=@{a=0.0;v=0.0}
@@ -187,14 +187,21 @@ function Step-Joint($joint,[double]$target,[double]$dt,[double]$stiff,[double]$d
     $joint.a = Limit ($joint.a + $joint.v * $dt) (-$max) $max
     return [double]$joint.a
 }
-# Preload only the bundled, licensed real-cat WAV recordings. A missing audio device/file
-# must never prevent the companion from running.
-foreach ($effect in @('meow','greeting','pickup','annoyed','purr','landing','snore')) {
+# Preload only the six WAV files converted from Sam's Sounds.zip.
+# A missing audio device/file must never prevent the companion from running.
+foreach ($effect in @('greeting','happy','surprised','annoyed','purr','chirp')) {
     try {
         $file = Join-Path $PSScriptRoot ("Sounds/" + $effect + ".wav")
         if (Test-Path -LiteralPath $file) {
             $player = New-Object System.Windows.Media.MediaPlayer
             $player.Volume = $script:volume
+            $player.Add_MediaEnded({
+                param($sender,$e)
+                if($script:activeSound -eq $sender) {
+                    $script:activeSound=$null
+                    $script:activeEffect=''
+                }
+            })
             $player.Open([System.Uri]::new([System.IO.Path]::GetFullPath($file)))
             $script:sounds[$effect] = $player
         }
@@ -205,6 +212,7 @@ function Stop-CatSound {
         try { $script:activeSound.Stop() } catch {}
         $script:activeSound = $null
     }
+    $script:activeEffect = ''
 }
 function Play-CatSound([string]$effect,[bool]$priority=$false) {
     if ($script:fullscreenSuppressed -or $script:manualHidden -or $script:muted -or $script:quiet -or $script:volume -le 0 -or -not $script:window.IsVisible -or -not $script:sounds.ContainsKey($effect)) { return }
@@ -218,7 +226,8 @@ function Play-CatSound([string]$effect,[bool]$priority=$false) {
         $player.Position = [TimeSpan]::Zero
         $player.Play()
         $script:activeSound = $player
-        $script:nextSound = $now + $(if($effect -eq "purr"){3.5}elseif($effect -eq "snore"){1.4}else{0.85})
+        $script:activeEffect = $effect
+        $script:nextSound = $now + 0.85
     } catch { Write-Warning "Sound playback unavailable." }
 }
 function Start-Chase {
@@ -228,6 +237,7 @@ function Start-Chase {
     $script:chaseUntil = $script:clock.Elapsed.TotalSeconds + 10
     $script:lastInteraction = $script:clock.Elapsed.TotalSeconds
     $script:roamUntil = 0
+    Play-CatSound 'chirp' $true
 }
 function Get-ActiveScreen {
     $foreground = [CatNative]::GetForegroundWindow()
@@ -269,7 +279,10 @@ function React-Cat {
     $script:happyUntil = $script:lastInteraction + 2.8
     $script:annoyedUntil = 0
     $script:pet = [Math]::Min(1.0,$script:pet+0.48)
-    if ($alreadyHappy) { Play-CatSound 'purr' } else { Play-CatSound 'meow' $true }
+    if ($alreadyHappy) {
+        # Repeated petting sustains the current purr instead of restarting it.
+        if ($script:activeEffect -ne 'purr') { Play-CatSound 'purr' $true }
+    } else { Play-CatSound 'happy' $true }
 }
 function Test-MonitorCoverage([IntPtr]$handle) {
     if ($handle -eq [IntPtr]::Zero -or $handle -eq $script:hwnd -or -not [CatNative]::IsWindowVisible($handle) -or [CatNative]::IsIconic($handle)) { return $false }
@@ -340,8 +353,6 @@ function Update-Fullscreen([double]$now) {
             $focus=Get-ActiveScreen
             if($script:follow -and $focus.DeviceName -ne $script:lastFocusMonitor){Move-CatToScreen $focus}
             $script:window.Opacity=1
-            $script:nextSnore=$now+22
-            $script:wasSleeping=($now-$script:lastInteraction -ge 45)
         }
     } elseif(-not $script:manualHidden -and $script:window.IsVisible) {
         $script:window.Opacity=1
@@ -408,7 +419,7 @@ $script:Cat.Add_MouseLeftButtonUp({
 })
 $script:tray = New-Object System.Windows.Forms.NotifyIcon
 $script:tray.Icon = [System.Drawing.SystemIcons]::Information
-$script:tray.Text = 'Floating Cat - Phase 2.1'
+$script:tray.Text = 'Floating Cat - Phase 2 Final'
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $showItem = $menu.Items.Add('Show / summon cat'); $showItem.Add_Click({ Show-Cat })
 $hideItem = $menu.Items.Add('Hide cat'); $hideItem.Add_Click({ Hide-Cat })
@@ -493,7 +504,7 @@ $script:timer.Add_Tick({
     if ($script:drag) {
         $dx=$p.X-$script:dragOrigin.X; $dy=$p.Y-$script:dragOrigin.Y
         if ([Math]::Abs($dx)+[Math]::Abs($dy) -gt 4 -and -not $script:dragMoved) {
-            $script:dragMoved=$true; $script:happyUntil=0.0; $script:pet=0.0; Play-CatSound 'pickup'
+            $script:dragMoved=$true; $script:happyUntil=0.0; $script:pet=0.0; Play-CatSound 'surprised' $true
         }
         if ($script:dragMoved) {
             $nx=$script:dragStartX+$dx; $ny=$script:dragStartY+$dy
@@ -508,7 +519,7 @@ $script:timer.Add_Tick({
             }
             if ($script:shake -ge 2.4 -and $t -ge $script:annoyedUntil) {
                 $script:annoyedUntil=$t+2.5; $script:shake=0
-                Play-CatSound 'annoyed'
+                Play-CatSound 'annoyed' $true
             }
             $script:lastInteraction=$t
         }
@@ -563,7 +574,7 @@ $script:timer.Add_Tick({
             $impact=[Math]::Max(0,$script:vy)
             if ($impact -gt 115) {
                 $script:vy=-$impact*0.34
-                if($impact -gt 270){ Play-CatSound "landing" }
+                if($impact -gt 270){ Play-CatSound "surprised" }
                 $script:landImpact=Limit ($impact/900) 0 0.23
                 $script:springs.left.v-=35; $script:springs.right.v+=35
             } else { $script:vy=0.0; $onGround=$true }
@@ -586,9 +597,17 @@ $script:timer.Add_Tick({
     $air=($script:gravity -and -not $onGround -and [Math]::Abs($script:vy) -gt 80)
     $annoyed=($t -lt $script:annoyedUntil -and -not $happy)
     $startled=($script:drag -and $script:dragMoved -or $air)
-    if($sleep -and -not $script:wasSleeping){Play-CatSound 'snore';$script:nextSnore=$t+22}
-    elseif($sleep -and $t -ge $script:nextSnore){Play-CatSound 'snore';$script:nextSnore=$t+22}
-    $script:wasSleeping=$sleep
+    # Use the same supplied purr during naps: one clip each 22 seconds.
+    # Petting still sustains purring; waking, mute, quiet and hide stop it.
+    if($sleep) {
+        if($t -ge $script:nextSleepPurr -and -not $script:muted -and -not $script:quiet -and $script:volume -gt 0 -and $script:activeEffect -ne 'purr') {
+            $script:nextSleepPurr=$t+22
+            Play-CatSound 'purr' $true
+        }
+    } else {
+        $script:nextSleepPurr=0.0
+        if(-not $happy -and $script:activeEffect -eq 'purr'){Stop-CatSound}
+    }
     $moodNow=if($annoyed){'Annoyed'}elseif($startled){'Startled'}elseif($happy){'Happy'}elseif($sleep){'Sleeping'}elseif($yawning){'Sleepy'}elseif($chasing -or $wandering){'Playful'}else{'Calm'}
     if($moodNow -ne $script:mood){$script:mood=$moodNow;$script:moodItem.Text='Mood: '+$moodNow}
     $motion=0.0

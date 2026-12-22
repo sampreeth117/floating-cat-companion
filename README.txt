@@ -1,4 +1,4 @@
-FLOATING CAT - PHASE 2.1
+FLOATING CAT - PHASE 2 FINAL
 Windows 10/11 | Portable | Fully offline
 
 START
@@ -8,7 +8,8 @@ START
 
 INTERACTIONS
 - LEFT CLICK: a happy smile, blush, hearts and meow. Repeated clicks add
-  happiness and may trigger purring (audio is rate-limited).
+  happiness and trigger purring. Repeated clicks sustain the purr without
+  restarting it; it stops when the happy reaction ends.
 - HOVER: no petting, happiness or audio.
 - DRAG: she dangles with spring-joint ragdoll movement and a pickup sound;
   dropping her enables gravity, bounce, and a quiet startled meow on larger impacts.
@@ -16,15 +17,17 @@ INTERACTIONS
   frowning eyes, tail agitation and a grumbly sound. Click to cheer her up.
 - 12 seconds of no interaction with her: stretch.
 - 23 seconds: yawn.
-- 45 seconds: sleep. A quiet snore plays when falling asleep and periodically
-  afterward; mute sounds or use Quiet / work mode if preferred.
+- 45 seconds: sleep, with closed eyes and Zz animation. The supplied purr
+  plays at sleep onset and repeats every 22 seconds until she wakes.
+  Muting, hiding and fullscreen still silence her.
 - Her moods are shown in the system tray menu: Calm, Happy, Playful,
   Startled, Annoyed, Sleepy, or Sleeping.
 
 PLAY
 - Right-click the cat or its tray icon, select Play: chase cursor. She runs
   toward the pointer horizontally for 10 seconds, leaving a safety gap.
-  This is a deliberate game and does not count as a happy pet reaction.
+  A playful chirp plays at the start. This is a deliberate game and does
+  not count as a happy pet reaction.
 - Wander while awake (tray option, OFF by default): occasional short walk
   on the current display while awake. It never delays the 45-second nap.
 - She can land above the taskbar or on a foreground non-maximized window.
@@ -54,10 +57,18 @@ SOUND AND QUIET CONTROLS
 - Options are session-only; restarting restores defaults.
 
 SOUNDS
-Real recordings of domestic cats: short meows, purring, growling, and
-snoring. landing.wav is a quiet real meow rather than a synthetic thud.
-All effects are bundled as mono PCM WAV files. Credits and licenses are
-in Sounds/CREDITS.txt. No audio is recorded by the companion.
+Only the six user-selected sounds from Sounds.zip are bundled:
+- Soft meow: startup or summon.
+- Happy meow: first click.
+- Purring: repeated clicks while happy and periodically during sleep.
+- Surprised meow: pickup and stronger landing.
+- Annoyed: vigorous back-and-forth shaking.
+- Playful chirp: start the intentional chase game.
+
+Converted to PCM WAV for Windows playback, with no extra audio added.
+Yawning, hover and passive wandering are silent.
+Source filenames and licensing caveat are in Sounds/CREDITS.txt.
+No audio is recorded by the companion.
 
 LIMITATIONS AND PRIVACY
 No API, server, network ports, camera, microphone, clipboard, screen capture

@@ -126,10 +126,10 @@ function Save-Phase5Profile($profile) {
     if(-not $copy.ContainsKey($profile.Name) -and $copy.Count -ge 30){throw 'Maximum 30 saved profiles.'}
     $copy[$profile.Name]=Copy-Phase5Profile $profile
     $data=@{version=1;active=$profile.Name;profiles=@($copy.Values|Sort-Object Name)}|ConvertTo-Json -Depth 4
-    $temp=Join-Path $PSScriptRoot ("CharacterProfiles."+[Guid]::NewGuid().ToString('N')+".tmp")
+    $temp=$script:p5ProfileFile+'.'+[Guid]::NewGuid().ToString('N')+'.tmp'
     try{
         [System.IO.File]::WriteAllText($temp,$data,[System.Text.UTF8Encoding]::new($false))
-        if([System.IO.File]::Exists($script:p5ProfileFile)){[System.IO.File]::Replace($temp,$script:p5ProfileFile,$null)}
+        if([System.IO.File]::Exists($script:p5ProfileFile)){[System.IO.File]::Replace($temp,$script:p5ProfileFile,[System.Management.Automation.Language.NullString]::Value)}
         else{[System.IO.File]::Move($temp,$script:p5ProfileFile)}
     } finally{
         if([System.IO.File]::Exists($temp)){[System.IO.File]::Delete($temp)}

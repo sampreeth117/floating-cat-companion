@@ -50,3 +50,45 @@ $rejected=$false
 try{[void](Convert-AnimationFrames "0,0,0,0,0,0,0`n1,99,0,0,0,0,0")}catch{$rejected=$true}
 if(-not $rejected){throw 'Invalid keyframe angle accepted'}
 Write-Host 'XAML, profiles, keyframe validation and AI exclusion OK. Launch the cat and test live behavior.'
+
+# Exercise real filesystem saves and overwrites without running the desktop companion.
+foreach($item in @(@{Ast=$p5Ast;Name='Save-Phase5Profile'},@{Ast=$upAst;Name='Save-CompanionSettings'})){
+    $functionName=$item.Name
+    $f=$item.Ast.Find({param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $functionName},$true)
+    if($null -eq $f){throw "Missing $functionName"}
+    . ([ScriptBlock]::Create($f.Extent.Text))
+}
+function Set-Phase5Appearance($profile) {} # No live window in this test.
+$testDir=Join-Path ([IO.Path]::GetTempPath()) ('FloatingCat-save-test-'+[Guid]::NewGuid().ToString('N'))
+[void][IO.Directory]::CreateDirectory($testDir)
+try{
+    $script:p5ProfileFile=Join-Path $testDir 'CharacterProfiles.json'
+    $script:p5Profiles=@{}
+    $script:tray=$null
+    $profile=New-Phase5Original
+    Save-Phase5Profile $profile
+    $initial=Get-Content -LiteralPath $script:p5ProfileFile -Raw | ConvertFrom-Json
+    if($initial.active -ne $profile.Name -or $initial.profiles[0].Fur -ne '#83D7DB'){throw 'Character profile first save failed'}
+    $profile.Fur='#F0AE99'
+    Save-Phase5Profile $profile
+    $saved=Get-Content -LiteralPath $script:p5ProfileFile -Raw | ConvertFrom-Json
+    if($saved.active -ne $profile.Name -or $saved.profiles.Count -ne 1 -or $saved.profiles[0].Fur -ne '#F0AE99'){throw 'Character profile overwrite failed'}
+    if($script:p5Active.Fur -ne '#F0AE99'){throw 'Active profile was not updated'}
+    Write-Host 'Character profile first save and overwrite OK'
+
+    $script:settingsPath=Join-Path $testDir 'CompanionSettings.json'
+    $script:posX=100; $script:posY=200; $script:volume=0.5; $script:friendship=0; $script:scale=0.7; $script:basket='None'; $script:exclusions=@(); $script:customFrames=@()
+    foreach($key in @('muted','quiet','roam','follow','gravity','ledge','phase3Aware','phase3PowerAlerts')){Set-Variable -Name $key -Scope Script -Value $false}
+    Save-CompanionSettings
+    $initialSettings=Get-Content -LiteralPath $script:settingsPath -Raw | ConvertFrom-Json
+    if($initialSettings.x -ne 100 -or $initialSettings.y -ne 200){throw 'Companion settings first save failed'}
+    $script:posX=300
+    Save-CompanionSettings
+    $settings=Get-Content -LiteralPath $script:settingsPath -Raw | ConvertFrom-Json
+    if($settings.x -ne 300 -or $settings.y -ne 200){throw 'Companion settings overwrite failed'}
+    if(@(Get-ChildItem -LiteralPath $testDir -Filter '*.tmp').Count -ne 0){throw 'Save left temporary files behind'}
+    Write-Host 'Companion settings first save and overwrite OK'
+}finally{
+    foreach($file in @(Get-ChildItem -LiteralPath $testDir -File)){[IO.File]::Delete($file.FullName)}
+    [IO.Directory]::Delete($testDir)
+}

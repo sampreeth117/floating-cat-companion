@@ -151,7 +151,7 @@ function Save-CompanionSettings {
         foreach($key in @('muted','quiet','roam','follow','gravity','ledge','phase3Aware','phase3PowerAlerts')){$s[$key]=Get-Variable -Name $key -Scope Script -ValueOnly}
         $tmp=$script:settingsPath+'.tmp'
         $s|ConvertTo-Json -Depth 6|Set-Content -LiteralPath $tmp -Encoding UTF8
-        if(Test-Path -LiteralPath $script:settingsPath){[IO.File]::Replace($tmp,$script:settingsPath,$null)}else{[IO.File]::Move($tmp,$script:settingsPath)}
+        if(Test-Path -LiteralPath $script:settingsPath){[IO.File]::Replace($tmp,$script:settingsPath,[System.Management.Automation.Language.NullString]::Value)}else{[IO.File]::Move($tmp,$script:settingsPath)}
     }catch{Write-Warning 'Could not save companion settings.'}
 }
 function Restore-CompanionPosition {

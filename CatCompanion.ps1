@@ -645,6 +645,7 @@ $script:timer.Add_Tick({
     if ($wall -ge $script:nextFullscreenCheck) { Update-Fullscreen $wall }
     # While fullscreen: only the detection timer runs, not physics or Phase 3.
     if ($script:fullscreenSuppressed) { return }
+    if($script:manualHidden){$script:timer.Interval=[TimeSpan]::FromMilliseconds(150)}elseif($script:wasSleeping -and -not $script:drag){$script:timer.Interval=[TimeSpan]::FromMilliseconds(50)}else{$script:timer.Interval=[TimeSpan]::FromMilliseconds(25)}
     $t=$script:clock.Elapsed.TotalSeconds
     $dt=Limit ($t-$script:lastTime) 0.008 0.040
     $script:lastTime=$t

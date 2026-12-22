@@ -1,4 +1,4 @@
-# Phase 2 Final - native Windows desktop companion. No networking or installation.
+# Phase 3 - native Windows desktop companion. No networking or installation.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms, System.Drawing
 $mutex = New-Object System.Threading.Mutex($false, 'Local\SamFloatingCatPhase1')
@@ -23,6 +23,18 @@ public static class CatNative {
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, StringBuilder name, int count);
   [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out RECT rect, int size);
   [DllImport("shell32.dll")] private static extern int SHQueryUserNotificationState(out int state);
+  [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+  private static readonly int SelfPid = System.Diagnostics.Process.GetCurrentProcess().Id;
+  public static string ForegroundProcessName(IntPtr h) {
+    try {
+      uint pid;
+      if(h==IntPtr.Zero || GetWindowThreadProcessId(h,out pid)==0 || pid==0) return "";
+      using(var process=System.Diagnostics.Process.GetProcessById((int)pid)) {
+        if(process.Id==SelfPid) return "";
+        return process.ProcessName;
+      }
+    } catch { return ""; }
+  }
   public static string ClassName(IntPtr h) { var b=new StringBuilder(256); GetClassName(h,b,b.Capacity); return b.ToString(); }
   public static bool HasCaption(IntPtr h) { return (GetWindowLong(h,-16) & 0x00C00000)==0x00C00000; }
   public static bool PresentationActive() {
@@ -122,13 +134,20 @@ public static class CatNative {
    <TextBlock x:Name="Heart2" Canvas.Left="12" Canvas.Top="13" Foreground="#F7A0AE" FontSize="15" FontWeight="Bold" Text="&#x2665;" Opacity="0" IsHitTestVisible="False"/>
    <TextBlock x:Name="Heart" Canvas.Left="145" Canvas.Top="2" Foreground="#F7A0AE" FontSize="20" FontWeight="Bold" Text="&#x2665;" Opacity="0" IsHitTestVisible="False"/>
   </Canvas>
+  <!-- Context bubble uses the existing space above her head. No new overlay window. -->
+  <Border x:Name="ContextBubble" Canvas.Left="4" Canvas.Top="0" Width="212" Height="31"
+      CornerRadius="10" Background="#F2E9FAFA" BorderBrush="#7C96A0" BorderThickness="1"
+      Padding="6,2" IsHitTestVisible="False" Visibility="Collapsed" ClipToBounds="True">
+    <TextBlock x:Name="ContextText" FontFamily="Segoe UI" FontSize="11" Foreground="#203037"
+      TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+  </Border>
  </Canvas>
 </Window>
 '@
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $script:window = [Windows.Markup.XamlReader]::Load($reader)
 $reader.Close()
-foreach ($name in @('Cat','Bob','Squash','BodyAngle','HeadAngle','EarL','EarR','LeftLeg','RightLeg','TailAngle','EyeScale','EyeLook','AngryBrows','Frown','Surprise','Eyes','HappyEyes','SleepEyes','Smile','Grin','Tongue','Yawn','BlushL','BlushR','Heart','Heart2','SleepText')) {
+foreach ($name in @('Cat','Bob','Squash','BodyAngle','HeadAngle','EarL','EarR','LeftLeg','RightLeg','TailAngle','EyeScale','EyeLook','AngryBrows','Frown','Surprise','Eyes','HappyEyes','SleepEyes','Smile','Grin','Tongue','Yawn','BlushL','BlushR','Heart','Heart2','SleepText','ContextBubble','ContextText')) {
     $node = $script:window.FindName($name)
     if ($null -eq $node) { throw "Missing character element: $name" }
     Set-Variable -Name $name -Value $node -Scope Script
@@ -335,6 +354,7 @@ function Update-Fullscreen([double]$now) {
             $script:drag=$false; $script:chaseUntil=0; $script:roamUntil=0
             $script:vx=0; $script:vy=0
             Stop-CatSound
+            Clear-Phase3Message
             $script:window.Opacity=0
             if($script:window.IsVisible){$script:window.Hide()}
             $script:moodItem.Text='Hidden: fullscreen'
@@ -372,6 +392,7 @@ function Hide-Cat {
     $script:drag=$false
     $script:chaseUntil=0; $script:roamUntil=0
     Stop-CatSound
+    Clear-Phase3Message
     $script:window.Opacity=0
     $script:window.Hide()
 }
@@ -384,6 +405,7 @@ function Refresh-Ledge {
     if ([CatNative]::GetWindowRect($fg,[ref]$r) -and ($r.Right-$r.Left) -gt 180 -and ($r.Bottom-$r.Top) -gt 120) { $script:ledgeRect = $r }
 }
 $script:ledgeRect = $null
+. (Join-Path $PSScriptRoot 'Phase3.ps1')
 $script:window.Add_SourceInitialized({
     $script:hwnd = (New-Object System.Windows.Interop.WindowInteropHelper $script:window).Handle
     [CatNative]::NoActivate($script:hwnd)
@@ -419,7 +441,7 @@ $script:Cat.Add_MouseLeftButtonUp({
 })
 $script:tray = New-Object System.Windows.Forms.NotifyIcon
 $script:tray.Icon = [System.Drawing.SystemIcons]::Information
-$script:tray.Text = 'Floating Cat - Phase 2 Final'
+$script:tray.Text = 'Floating Cat - Phase 3'
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $showItem = $menu.Items.Add('Show / summon cat'); $showItem.Add_Click({ Show-Cat })
 $hideItem = $menu.Items.Add('Hide cat'); $hideItem.Add_Click({ Hide-Cat })
@@ -442,7 +464,7 @@ $quietItem=$menu.Items.Add('Quiet / work mode')
 $quietItem.CheckOnClick=$true
 $quietItem.Add_CheckedChanged({
     param($sender,$e) $script:quiet=$sender.Checked
-    if ($script:quiet) { $script:chaseUntil=0; $script:roamUntil=0; if(-not $script:drag){$script:vx=0}; Stop-CatSound }
+    if ($script:quiet) { $script:chaseUntil=0; $script:roamUntil=0; if(-not $script:drag){$script:vx=0}; Stop-CatSound; Clear-Phase3Message }
     $script:chaseItem.Enabled=-not $script:quiet
 })
 $muteItem=$menu.Items.Add('Mute sounds')
@@ -463,6 +485,7 @@ foreach($percent in @(15,35,65,100)) {
     [void]$volMenu.DropDownItems.Add($vi)
 }
 [void]$menu.Items.Add($volMenu)
+Add-Phase3Menu $menu
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 $exitItem=$menu.Items.Add('Exit'); $exitItem.Add_Click({ $script:window.Close() })
 $script:tray.ContextMenuStrip=$menu
@@ -489,6 +512,7 @@ $script:timer.Add_Tick({
     # IMPORTANT: check before the hidden-window early return, including
     # while automatically hidden, otherwise she can never auto-restore.
     if ($t -ge $script:nextFullscreenCheck) { Update-Fullscreen $t }
+    Update-Phase3 $t
     if ($script:fullscreenSuppressed -or $script:manualHidden -or -not $script:window.IsVisible) { return }
     $p=[System.Windows.Forms.Cursor]::Position
     # Monitor follow responds to changes in the foreground monitor, not manual drag position.
@@ -621,6 +645,9 @@ $script:timer.Add_Tick({
     if($happy){$headTarget+=[Math]::Sin($t*8)*3;$tailTarget+=[Math]::Sin($t*15)*20;$leftTarget+=[Math]::Sin($t*10)*5;$rightTarget-=[Math]::Sin($t*10)*5}
     if($sleep){$headTarget=12;$bodyTarget=4;$leftTarget=-6;$rightTarget=6;$tailTarget=-8}
     if($stretch){$leftTarget=-16;$rightTarget=16;$headTarget=-7;$tailTarget=18}
+    if($t -lt $script:phase3TiltUntil -and -not $sleep -and -not $happy -and -not $script:drag -and -not $air -and -not $annoyed -and -not $walking -and -not $yawning -and -not $stretch -and -not $script:quiet) {
+        $headTarget+=5*[Math]::Sin(($script:phase3TiltUntil-$t)*2.5)
+    }
     $script:BodyAngle.Angle=Step-Joint $script:springs.body $bodyTarget $dt 65 12 24
     $script:HeadAngle.Angle=Step-Joint $script:springs.head $headTarget $dt 85 12 22
     $script:LeftLeg.Angle=Step-Joint $script:springs.left $leftTarget $dt 65 10 35

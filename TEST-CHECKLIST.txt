@@ -21,3 +21,29 @@ WINDOWS ACCEPTANCE CHECKS (run on your PC)
 [ ] After exit from fullscreen, click-only happiness and ragdoll still work.
 
 Geometry/state checks are heuristics, not native Windows runtime tests.
+
+PHASE 3 CHECKS
+[ ] Right-click tray > Context awareness: current category appears.
+[ ] Open Brave, VS Code/Antigravity, and Notepad/Office; after about 2 seconds
+    verify category. Wait 45 seconds between context messages.
+[ ] Context switch shows a short text bubble and subtle head tilt when awake.
+    It must not create hearts, meow, or reset sleep after 45 seconds.
+[ ] Disable app reactions: category displays disabled; no context bubble.
+[ ] Battery-capable laptop: unplug/reconnect AC and wait up to 10 seconds.
+    A text reaction appears, with no sound. No need to discharge the PC.
+[ ] If battery naturally reaches 20% unplugged, low-battery note appears once.
+[ ] A desktop with no battery shows not available and does not crash.
+[ ] Set / replace one-time timer: use 1 minute, text "Test reminder".
+    Verify countdown, text bubble, Last entry, and Timer Off after delivery.
+[ ] Cancel an active timer; it must not fire.
+[ ] Enable 1-minute repeating break test; see two reminders, then set Off.
+[ ] Set a 1-minute timer, enter video fullscreen: no visible cat, bubble or
+    audio. Exit fullscreen after timer due: reminder should display.
+[ ] Repeat with manual Hide cat and with Quiet / work mode. Due reminders
+    stay pending until allowed; no Windows notification sounds or pop-ups.
+[ ] Mute only: reminders still appear silently; cat vocalizations stop.
+[ ] Exit and restart: timers and settings reset, Phase 2 sounds unchanged.
+
+Optional syntax and categorization smoke tests on Windows: double-click
+Verify-Phase3.cmd. This checks source parsing, six sound assets and category
+classification only; it does not launch the cat or test actual desktop WPF.

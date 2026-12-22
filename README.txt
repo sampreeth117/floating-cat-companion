@@ -126,7 +126,7 @@ PHASE 3: REMINDERS
   Due reminders take precedence over power/context messages; at most one
   message is displayed at a time, with no replay flood.
 - The tray shows remaining minutes, pending status, and last displayed
-  message (in-memory). Reminders and settings do not survive an app restart.
+  message (in-memory). Reminders do not survive an app restart; behavior settings do.
   A timer due when the PC sleeps can display after resume if the app survives.
 - No notification-center pop-ups, network connections or calendar access.
   Mute sounds affects sound only, while Quiet / work mode suppresses

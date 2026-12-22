@@ -5,7 +5,7 @@ $script:GroomAngle=$script:window.FindName('GroomAngle')
 
 $script:climbUntil=0.0
 function Start-Climb {
-    if($script:quiet -or (Test-Fullscreen) -or $script:fullscreenSuppressed -or -not $script:window.IsVisible){return}
+    if($script:quiet -or (Test-Fullscreen) -or (Test-AppExclusion) -or $script:fullscreenSuppressed -or -not $script:window.IsVisible){return}
     if($null -eq $script:ledgeRect){return}
     $script:toyMode='';$script:toyUntil=0;$script:animationUntil=0
     $script:climbUntil=$script:clock.Elapsed.TotalSeconds+12
@@ -16,7 +16,7 @@ function Update-Climb($t,$dt,$area){
     if($t -ge $script:climbUntil -or $script:drag -or $script:quiet -or $null -eq $script:ledgeRect){$script:climbUntil=0;return}
     $r=$script:ledgeRect
     if($r.Top -lt $area.Top+$script:foot -or $r.Top -gt $area.Bottom){$script:climbUntil=0;return}
-    $x=Limit ($r.Left-$script:width*.52+12) $area.Left ([Math]::Max($area.Left,$area.Right-$script:width))
+    $x=Limit ($r.Left-$script:width*.52+30) $area.Left ([Math]::Max($area.Left,$area.Right-$script:width))
     $y=$r.Top-$script:foot
     if([Math]::Abs($script:posX-$x) -gt 8){$script:posX+=Limit ($x-$script:posX) (-200*$dt) (200*$dt)}
     else{$script:posX=$x;$script:posY+=Limit ($y-$script:posY) (-260*$dt) (260*$dt)}
@@ -42,7 +42,7 @@ $script:toyUntil=0.0
 $script:toyStart=0.0
 $script:nextHunt=18.0
 function Start-Toy([string]$mode,[bool]$automatic=$false) {
-    if($script:quiet -or (Test-Fullscreen) -or $script:fullscreenSuppressed -or -not $script:window.IsVisible){return}
+    if($script:quiet -or (Test-Fullscreen) -or (Test-AppExclusion) -or $script:fullscreenSuppressed -or -not $script:window.IsVisible){return}
     $t=$script:clock.Elapsed.TotalSeconds
     $script:climbUntil=0;$script:animationUntil=0
     $script:toyMode=$mode;$script:toyStart=$t;$script:toyUntil=$t+8
@@ -290,7 +290,7 @@ function Convert-AnimationFrames([string]$source){
     return ,$frames
 }
 function Start-CustomAnimation {
-    if($script:customFrames.Count -lt 2 -or $script:fullscreenSuppressed -or $script:quiet -or (Test-Fullscreen)){return}
+    if($script:customFrames.Count -lt 2 -or $script:fullscreenSuppressed -or $script:quiet -or (Test-Fullscreen) -or (Test-AppExclusion)){return}
     $script:animationStart=$script:clock.Elapsed.TotalSeconds
     $script:animationUntil=$script:animationStart+$script:customFrames[-1][0]
     $script:lastInteraction=$script:animationStart

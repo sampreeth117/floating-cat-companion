@@ -375,7 +375,7 @@ function Move-CatToScreen($screen) {
     if ($script:hwnd -eq [IntPtr]::Zero) { return }
     Update-Dimensions
     $area = $screen.WorkingArea
-    $script:posX = [Math]::Max($area.Left,$area.Right-$script:width-8)
+    $script:posX = [Math]::Max($area.Left,$area.Right-$script:width-8-$script:width*($CompanionId-1))
     $script:posY = [Math]::Max($area.Top,$area.Bottom-$script:foot)
     $script:vx=0.0; $script:vy=0.0
     $script:monitor = $screen.DeviceName
@@ -533,7 +533,6 @@ $script:window.Add_ContentRendered({
     if(-not $script:initialized){
         $script:initialized=$true
         Move-CatToScreen (Get-ActiveScreen)
-        if($CompanionId -gt 1){$script:posX-=$script:width*($CompanionId-1);Restore-CompanionBounds;Send-Position}
         Restore-CompanionPosition
         Update-Fullscreen ($script:wallClock.Elapsed.TotalSeconds)
         if(-not $script:fullscreenSuppressed){ Play-CatSound "greeting" }
@@ -762,6 +761,7 @@ $script:timer.Add_Tick({
     if (-not $happy) { $script:pet=Limit ($script:pet-$dt*0.5) 0 1 }
     $idle=$t-$script:lastInteraction
     $contextMode=Get-Phase3VisualMode $t
+    if($script:toyMode -or $t -lt $script:climbUntil -or $t -lt $script:animationUntil){$contextMode=''}
     $sleep=($idle -ge 45 -and -not $script:drag -and -not $happy -and [Math]::Abs($script:vy) -lt 20 -and [string]::IsNullOrEmpty($contextMode))
     $yawning=($idle -ge 23 -and $idle -lt 24.5 -and -not $happy -and -not $script:drag)
     $stretch=($idle -ge 12 -and $idle -lt 13.8 -and -not $happy -and -not $script:drag)

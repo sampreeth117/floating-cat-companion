@@ -821,6 +821,9 @@ $script:timer.Add_Tick({
         $dream=[Math]::Sin($t*19);$script:EarL.Angle=5*$dream;$script:EarR.Angle=-3*$dream
         $script:LeftLeg.Angle+=5*$dream;$script:RightLeg.Angle-=3*$dream;$script:TailAngle.Angle+=8*[Math]::Sin($t*10)
     }
+    if($idle -gt 35 -and $idle -lt 39 -and -not $happy -and -not $script:drag -and -not $script:quiet -and -not $contextMode -and ($script:posX -lt $area.Left+16 -or $script:posX+$script:width -gt $area.Right-16)){
+        $script:Cat.Opacity=0.78;$script:Squash.ScaleY*=0.67;$script:HeadAngle.Angle=if($script:posX -lt $area.Left+16){12}else{-12}
+    }else{$script:Cat.Opacity=1}
     $blink=$t-$script:nextBlink
     if($blink -ge 0 -and $blink -lt 0.23){$script:EyeScale.ScaleY=[Math]::Max(0.07,[Math]::Abs([Math]::Cos($blink/0.23*[Math]::PI)))}
     else{$script:EyeScale.ScaleY=1;if($blink -ge 0.23){$script:nextBlink=$t+(Get-Random -Minimum 3 -Maximum 8)}}

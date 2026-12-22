@@ -65,10 +65,12 @@ function Update-Toy($t,$dt,$area,$p){
     switch($script:toyMode){
         'Butterfly'{$x+=14*[Math]::Sin($elapsed*3);$y=78+24*[Math]::Sin($elapsed*5)}
         'Ball'{$x+=10*[Math]::Sin($elapsed*3);$y=145-40*[Math]::Abs([Math]::Sin($elapsed*4))*[Math]::Exp(-$elapsed*.25)}
+        'Treat'{$x=103;$y=150-$elapsed*4;if($elapsed -gt 3){$script:toyUntil=$t;React-Cat}}
         'Laser'{$x=Limit (($p.X-$script:posX)*220/$script:width) 8 182;$y=Limit (($p.Y-$script:posY)*232/$script:height) 20 180;$direction=[Math]::Sign($p.X-$script:posX-$script:width/2)}
     }
     [Windows.Controls.Canvas]::SetLeft($script:ToyScene,$x)
     [Windows.Controls.Canvas]::SetTop($script:ToyScene,$y)
+    if($script:toyMode -eq 'Treat'){$direction=0}
     $script:posX=Limit ($script:posX+$direction*38*$dt) $area.Left ($area.Right-$script:width)
 }
 
@@ -86,4 +88,9 @@ $i=$menu.Items.Add('Play: throw ball');$i.Add_Click({Start-Toy 'Ball'})
 
 function Add-LaserMenu($menu) {
 $i=$menu.Items.Add('Play: laser pointer');$i.Add_Click({Start-Toy 'Laser'})
+}
+
+
+function Add-TreatMenu($menu) {
+$i=$menu.Items.Add('Feed a virtual treat');$i.Add_Click({Start-Toy 'Treat'})
 }

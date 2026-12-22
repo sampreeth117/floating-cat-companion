@@ -526,6 +526,7 @@ $script:window.Add_ContentRendered({
     if(-not $script:initialized){
         $script:initialized=$true
         Move-CatToScreen (Get-ActiveScreen)
+        Restore-CompanionPosition
         Update-Fullscreen ($script:wallClock.Elapsed.TotalSeconds)
         if(-not $script:fullscreenSuppressed){ Play-CatSound "greeting" }
     }
@@ -632,6 +633,7 @@ $script:timer.Add_Tick({
     if ($script:hwnd -eq [IntPtr]::Zero) { return }
     # Fullscreen detection never uses the frozen behavior clock.
     $wall=$script:wallClock.Elapsed.TotalSeconds
+    if($script:initialized -and $wall -ge $script:nextSave){$script:nextSave=$wall+15;Save-CompanionSettings}
     if ($wall -ge $script:nextFullscreenCheck) { Update-Fullscreen $wall }
     # While fullscreen: only the detection timer runs, not physics or Phase 3.
     if ($script:fullscreenSuppressed) { return }

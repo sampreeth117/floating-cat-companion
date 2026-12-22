@@ -586,6 +586,7 @@ foreach($percent in @(15,35,65,100)) {
     [void]$volMenu.DropDownItems.Add($vi)
 }
 [void]$menu.Items.Add($volMenu)
+Add-ClimbMenu $menu
 Add-Phase3Menu $menu
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 $exitItem=$menu.Items.Add('Exit'); $exitItem.Add_Click({ $script:window.Close() })
@@ -682,7 +683,8 @@ $script:timer.Add_Tick({
         $walking=[Math]::Abs($targetVel) -gt 10
         if(-not $script:gravity) { $script:posX+=$targetVel*$dt }
     }
-    if (-not $script:drag -and $script:gravity) {
+    if($t -lt $script:climbUntil -and -not $script:drag){Update-Climb $t $dt $area;$walking=$true}
+    elseif (-not $script:drag -and $script:gravity) {
         $previousFoot=$script:posY+$script:foot
         $script:vy=Limit ($script:vy+1350*$dt) -1800 1800
         $script:vx *= [Math]::Exp(-1.1*$dt)
